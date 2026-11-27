@@ -22,3 +22,4 @@ server:
 
 dadap:
   seed-password: ${SEED_PASSWORD:pass1234}
+  knowledge-seed-dir: ${KNOWLEDGE_SEED_DIR:../knowledge}

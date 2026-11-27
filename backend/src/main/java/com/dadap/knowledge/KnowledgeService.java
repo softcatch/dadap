@@ -1,0 +1,93 @@
+package com.dadap.knowledge;
+
+import com.dadap.common.Category;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import org.springframework.ai.document.Document;
+import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+/** 문서 등록(조각내기 → VectorStore) · 목록 · 삭제. 조각 metadata: docId, title, section. */
+@Service
+public class KnowledgeService {
+
+    private static final int MAX_CHUNK = 800;
+
+    private final KnowledgeDocRepository repo;
+    private final VectorStore vectorStore;
+
+    public KnowledgeService(KnowledgeDocRepository repo, VectorStore vectorStore) {
+        this.repo = repo;
+        this.vectorStore = vectorStore;
+    }
+
+    public List<KnowledgeDoc> list() {
+        return repo.findAll(Sort.by(Sort.Direction.DESC, "id"));
+    }
+
+    @Transactional
+    public KnowledgeDoc register(String title, Category category, String sourceUrl, String text) {
+        var doc = new KnowledgeDoc();
+        doc.title = title;
+        doc.category = category;
+        doc.sourceUrl = sourceUrl;
+        repo.saveAndFlush(doc);
+
+        List<Document> chunks = new ArrayList<>();
+        for (String[] c : chunk(text, title)) {
+            // OracleVectorStore는 Long metadata를 조용히 버린다(String·Integer·Float·Double·Boolean만 저장) → int로 넣는다
+            chunks.add(new Document(c[1], Map.of("docId", doc.id.intValue(), "title", title, "section", c[0])));
+        }
+        if (chunks.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "문서에 본문이 없습니다");
+        vectorStore.add(chunks);
+        doc.chunkCount = chunks.size();
+        return doc;
+    }
+
+    @Transactional
+    public void delete(long id) {
+        if (!repo.existsById(id)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "문서를 찾을 수 없습니다");
+        vectorStore.delete("docId == " + id);
+        repo.deleteById(id);
+    }
+
+    /** `#`/`##` 제목으로 섹션을 나누고, 800자를 넘으면 문단(빈 줄) 경계로 다시 나눈다. 반환: {섹션 제목, 본문}. */
+    private static List<String[]> chunk(String text, String defaultSection) {
+        List<String[]> out = new ArrayList<>();
+        String section = defaultSection;
+        var body = new StringBuilder();
+        for (String line : text.replace("\r\n", "\n").split("\n")) {
+            String t = line.strip();
+            if (t.startsWith("<!--") && t.endsWith("-->")) continue;   // 출처 주석은 조각에 넣지 않는다
+            if (t.startsWith("# ") || t.startsWith("## ")) {
+                split(section, body.toString(), out);
+                section = t.replaceFirst("^#+\\s*", "");
+                body.setLength(0);
+            } else {
+                body.append(line).append('\n');
+            }
+        }
+        split(section, body.toString(), out);
+        return out;
+    }
+
+    // ponytail: 문단 하나가 800자를 넘으면 그 문단은 통째로 한 조각. 긴 문단이 흔해지면 문장 단위 분할 추가
+    private static void split(String section, String body, List<String[]> out) {
+        var cur = new StringBuilder();
+        for (String para : body.strip().split("\n\\s*\n")) {
+            if (para.isBlank()) continue;
+            if (!cur.isEmpty() && cur.length() + para.length() + 2 > MAX_CHUNK) {
+                out.add(new String[]{section, cur.toString()});
+                cur.setLength(0);
+            }
+            if (!cur.isEmpty()) cur.append("\n\n");
+            cur.append(para.strip());
+        }
+        if (!cur.isEmpty()) out.add(new String[]{section, cur.toString()});
+    }
+}
