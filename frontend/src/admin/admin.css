@@ -1,0 +1,31 @@
+/* 관리 화면 전용. 클래스는 adm- 접두사로만 써서 고객 화면에 영향 없음. 값은 design/mockup.html 관리자 CSS. */
+.adm { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; background: var(--bg); }
+.adm h1 { font-size: 22px; }
+.adm-side { background: #fff; border-right: 1px solid var(--line); padding: 20px 12px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; height: 100vh; }
+.adm-logo { font-weight: 800; font-size: 18px; letter-spacing: -0.5px; padding: 0 8px 20px; white-space: nowrap; }
+.adm-logo > span { color: var(--blue); }
+.adm-nav { display: grid; gap: 4px; }
+.adm-nav a { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 8px; color: var(--sub); text-decoration: none; font-weight: 500; white-space: nowrap; }
+.adm-nav a.on { background: #f2f4f6; color: var(--text); font-weight: 700; }
+.adm-user { margin-top: auto; padding: 12px 8px 0; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 8px; white-space: nowrap; }
+.adm-main { padding: 24px 28px; min-width: 0; }
+.adm-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+.adm-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+.adm-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.adm-detail { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.adm-col { display: grid; gap: 16px; }
+.adm-body { line-height: 1.7; white-space: pre-wrap; }
+.adm-src { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-top: 8px; font-size: 13px; }
+.adm-src b { color: var(--blue); margin-right: 6px; }
+.adm-muted { color: var(--sub); }
+
+@media (max-width: 860px) {
+  .adm { grid-template-columns: 1fr; }
+  .adm-side { flex-direction: row; align-items: center; height: auto; position: static; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .adm-logo { padding: 0 8px 0 0; }
+  .adm-nav { display: flex; }
+  .adm-user { margin: 0 0 0 auto; padding: 0; border: 0; }
+  .adm-main { padding: 16px; }
+  .adm-stats { grid-template-columns: repeat(2, 1fr); }
+  .adm-detail { grid-template-columns: 1fr; }
+}
