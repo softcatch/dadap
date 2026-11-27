@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { api, CATEGORY_LABEL, customerStatusLabel, type Inquiry } from '../api'
 import CustomerShell from './CustomerShell'
+import { pollInterval } from './poll'
 
 const fmt = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
@@ -36,7 +37,7 @@ function InquiryList() {
   const list = useQuery({
     queryKey: ['myInquiries'],
     queryFn: api.myInquiries,
-    refetchInterval: query => query.state.data?.some(q => q.status !== 'ANSWERED') ? 30000 : false,
+    refetchInterval: query => pollInterval(query.state.data),
   })
   if (list.isPending) return <p className="muted">불러오는 중…</p>
   if (list.isError) return <p className="error" role="alert">{list.error.message}</p>
