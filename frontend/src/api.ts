@@ -52,7 +52,7 @@ const json = (method: string, body: unknown): RequestInit =>
 const fake = <T>(v: T) => new Promise<T>(r => setTimeout(() => r(structuredClone(v)), 200))
 
 export const api = {
-  login: (username: string, password: string) => FIXTURES ? fake(fx.me(username)) :
+  login: (username: string, password: string) => FIXTURES ? (localStorage.setItem('fx-user', username), fake(fx.me(username))) :
     http<Me>('/api/login', { method: 'POST', body: new URLSearchParams({ username, password }) }),
   logout: () => FIXTURES ? fake(undefined) : http<void>('/api/logout', { method: 'POST' }),
   me: () => FIXTURES ? fake(fx.me(localStorage.getItem('fx-user') ?? 'customer1')) : http<Me>('/api/me'),
