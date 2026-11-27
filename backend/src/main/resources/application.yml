@@ -17,5 +17,8 @@ spring:
       dimensions: 1536
       distance-type: COSINE
 
+server:
+  servlet.session.cookie.same-site: lax
+
 dadap:
   seed-password: ${SEED_PASSWORD:pass1234}
