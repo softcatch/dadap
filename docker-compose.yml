@@ -1,0 +1,16 @@
+# 0단계: Oracle만. backend·frontend 서비스는 에이전트 A가 추가한다.
+services:
+  oracle:
+    image: gvenzl/oracle-free:23-slim
+    ports: ["1521:1521"]
+    environment:
+      ORACLE_PASSWORD: oracle
+      APP_USER: dadap
+      APP_USER_PASSWORD: dadap
+    volumes: [oracle-data:/opt/oracle/oradata]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      retries: 30
+volumes:
+  oracle-data:

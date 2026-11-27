@@ -1,0 +1,9 @@
+/* 시안(design/mockup.html)의 색 토큰. 고객 화면은 이 변수로 직접 CSS, 관리 화면은 Ant Design 테마에 같은 값을 쓴다. */
+:root {
+  --bg: #f4f5f7; --card: #fff; --line: #e5e8eb; --text: #191f28; --sub: #6b7684; --weak: #b0b8c1;
+  --blue: #3182f6; --blue-bg: #e8f3ff; --red: #f04452; --red-bg: #ffeeee; --green: #03b26c; --green-bg: #e5f8ef;
+  --amber: #f59e0b; --amber-bg: #fff6e0;
+}
+* { box-sizing: border-box; margin: 0; }
+body { font-family: Pretendard, -apple-system, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+button, input, textarea, select { font: inherit; color: inherit; }
