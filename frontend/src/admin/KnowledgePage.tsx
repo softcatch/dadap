@@ -56,7 +56,7 @@ function Knowledge() {
     { title: '문서', dataIndex: 'title', render: (v: string) => <b>{v}</b> },
     { title: '유형', dataIndex: 'category', width: 110, render: (v: Category | null) => (v ? CATEGORY_LABEL[v] : <span className="adm-muted">—</span>) },
     { title: '조각 수', dataIndex: 'chunkCount', width: 90 },
-    { title: '출처', dataIndex: 'sourceUrl', ellipsis: true, render: (v: string | null) => (v ? <a href={v} target="_blank" rel="noreferrer">{v}</a> : <span className="adm-muted">—</span>) },
+    { title: '출처', dataIndex: 'sourceUrl', ellipsis: true, render: (v: string | null) => (v?.startsWith('http') ? <a href={v} target="_blank" rel="noreferrer">{v}</a> : <span className="adm-muted">{v ?? '—'}</span>) },
     { title: '등록일', dataIndex: 'createdAt', width: 120, render: (v: string) => <span className="adm-muted">{fmtDate(v)}</span> },
     {
       title: '', key: 'del', width: 80, render: (_: unknown, d: KnowledgeDoc) => (

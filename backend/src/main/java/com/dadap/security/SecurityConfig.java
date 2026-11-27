@@ -1,5 +1,7 @@
 package com.dadap.security;
 
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -13,7 +15,6 @@ import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 
 /** 권한 규칙 = docs/overview.md §6. 세션 + 폼 로그인, 응답은 리다이렉트 없이 상태 코드로. */
@@ -35,10 +36,19 @@ public class SecurityConfig {
             .formLogin(f -> f
                 .loginProcessingUrl("/api/login")
                 .successHandler((req, res, auth) -> MeController.write(res, auth))
-                .failureHandler((req, res, e) -> res.sendError(HttpStatus.UNAUTHORIZED.value(), "아이디 또는 비밀번호가 틀렸습니다")))
+                .failureHandler((req, res, e) -> error(res, HttpStatus.UNAUTHORIZED, "아이디 또는 비밀번호가 틀렸습니다")))
             .logout(l -> l.logoutUrl("/api/logout").logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
-            .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));
+            .exceptionHandling(e -> e
+                .authenticationEntryPoint((req, res, ex) -> error(res, HttpStatus.UNAUTHORIZED, "로그인이 필요합니다"))
+                .accessDeniedHandler((req, res, ex) -> error(res, HttpStatus.FORBIDDEN, "권한이 없습니다")));
         return http.build();
+    }
+
+    /** 보안 필터의 에러도 ApiExceptionHandler와 같은 {"message"} 모양으로. 메시지는 고정 문자열이라 이스케이프 불필요. */
+    private static void error(HttpServletResponse res, HttpStatus status, String message) throws IOException {
+        res.setStatus(status.value());
+        res.setContentType("application/json;charset=UTF-8");
+        res.getWriter().write("{\"message\":\"" + message + "\"}");
     }
 
     /** ADMIN은 AGENT 권한을 포함한다. */
