@@ -1,4 +1,3 @@
-# 0단계: Oracle만. backend·frontend 서비스는 에이전트 A가 추가한다.
 services:
   oracle:
     image: gvenzl/oracle-free:23-slim
@@ -12,5 +11,23 @@ services:
       test: ["CMD", "healthcheck.sh"]
       interval: 10s
       retries: 30
+
+  backend:
+    build: ./backend
+    environment:
+      DB_URL: jdbc:oracle:thin:@oracle:1521/FREEPDB1
+      # 빈 값이면 Spring 기본값이 안 먹으므로 compose에서 기본값을 채운다
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-missing}
+      OPENAI_CHAT_MODEL: ${OPENAI_CHAT_MODEL:-gpt-6-luna}
+      SEED_PASSWORD: ${SEED_PASSWORD:-pass1234}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}   # fake-ai = OpenAI 키 없이 시연
+    depends_on:
+      oracle: { condition: service_healthy }
+
+  frontend:
+    build: ./frontend
+    ports: ["3000:80"]
+    depends_on: [backend]
+
 volumes:
   oracle-data:
