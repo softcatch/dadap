@@ -1,0 +1,45 @@
+package com.dadap.inquiry;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.dadap.support.IntegrationTest;
+import com.jayway.jsonpath.JsonPath;
+import java.time.Instant;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+/** 문의 테스트 공용: 매 테스트 전 inquiry 테이블 비우기, 로그인 사용자, 저장 헬퍼. */
+abstract class InquiryTestBase extends IntegrationTest {
+    static final RequestPostProcessor CUSTOMER = user("customer1").roles("CUSTOMER");
+    static final RequestPostProcessor AGENT = user("agent1").roles("AGENT");
+
+    @Autowired InquiryRepository repo;
+
+    @BeforeEach
+    void clean() {
+        repo.deleteAll();
+    }
+
+    /** 다른 사용자 문의·시각 지정이 필요한 경우 리포지토리로 직접 저장. */
+    Inquiry save(String customer, String content, InquiryStatus status, Instant createdAt) {
+        Inquiry i = new Inquiry();
+        i.customer = customer;
+        i.content = content;
+        i.status = status;
+        i.createdAt = createdAt;
+        return repo.save(i);
+    }
+
+    /** customer1로 API 접수 후 id 반환. */
+    long create(String json) throws Exception {
+        String body = mvc.perform(post("/api/inquiries").with(CUSTOMER)
+                        .contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return ((Number) JsonPath.read(body, "$.id")).longValue();
+    }
+}
