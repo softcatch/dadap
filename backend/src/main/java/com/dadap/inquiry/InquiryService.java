@@ -15,6 +15,7 @@ import com.dadap.repair.RepairRepository;
 import com.dadap.repair.RepairViews.RepairView;
 import com.dadap.store.Product;
 import com.dadap.store.ProductRepository;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -46,9 +47,11 @@ class InquiryService {
     private final AiService ai;
     private final JsonMapper json;
     private final RepairRepository repairs;
+    private final MeterRegistry meters;
 
     InquiryService(InquiryRepository repo, ProductRepository products, Masker masker,
-                   EvidenceFinder evidence, AiService ai, JsonMapper json, RepairRepository repairs) {
+                   EvidenceFinder evidence, AiService ai, JsonMapper json, RepairRepository repairs,
+                   MeterRegistry meters) {
         this.repo = repo;
         this.products = products;
         this.masker = masker;
@@ -56,6 +59,7 @@ class InquiryService {
         this.ai = ai;
         this.json = json;
         this.repairs = repairs;
+        this.meters = meters;
     }
 
     // ---- 고객 ----
@@ -120,21 +124,28 @@ class InquiryService {
         i.answer = answer;
         i.answeredBy = agent;
         i.answeredAt = Instant.now();
-        return detail(repo.save(i));
+        InquiryDetail d = detail(repo.save(i));
+        meters.timer("dadap.confirm").record(Duration.between(i.createdAt, i.answeredAt));   // KPI 접수 → 확정
+        return d;
     }
 
     // ---- 내부 ----
 
     /** AI 실패는 문의 저장을 막지 않는다 — 상담원이 직접 쓴다. */
     private void draft(Inquiry i) {
+        long start = System.nanoTime();
+        String result = "failure";
         try {
             String label = i.product == null ? "상품 미지정" : i.product.store.name + " " + i.product.model;
-            AiResult r = ai.draft(i.content, label, evidence.find(i.product, i.content));
+            var found = evidence.find(i.product, i.content);
+            start = System.nanoTime();
+            AiResult r = ai.draft(i.content, label, found);
             i.draft = r.draft();
             i.citations = json.writeValueAsString(r.citations());
             i.aiModel = r.model();
             i.aiLatencyMs = r.latencyMs();
             i.status = InquiryStatus.NEEDS_REVIEW;
+            result = "success";
         } catch (RuntimeException e) {
             // 예외 메시지에는 LLM 요청·응답 본문이 섞일 수 있어 종류만 남긴다
             log.warn("AI 처리 실패 → 직접 작성 대기: {}", e.getClass().getSimpleName());
@@ -143,6 +154,9 @@ class InquiryService {
             i.aiModel = null;
             i.aiLatencyMs = null;
             i.status = InquiryStatus.NEEDS_MANUAL;
+        } finally {
+            // KPI 초안 성공률·LLM 소요 시간
+            meters.timer("dadap.draft", "result", result).record(Duration.ofNanos(System.nanoTime() - start));
         }
     }
 
