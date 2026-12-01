@@ -57,12 +57,13 @@ public class SecurityConfig {
         return RoleHierarchyImpl.fromHierarchy("ROLE_ADMIN > ROLE_AGENT");
     }
 
-    // ponytail: 시드 계정 3개를 메모리에 둔다. 회원가입이 생기면 DB 사용자 테이블로 교체
+    // ponytail: 시드 계정을 메모리에 둔다. 회원가입이 생기면 DB 사용자 테이블로 교체
     @Bean
     UserDetailsService users(@Value("${dadap.seed-password}") String pw) {
         PasswordEncoder enc = PasswordEncoderFactories.createDelegatingPasswordEncoder();
         return new InMemoryUserDetailsManager(
             User.withUsername("customer1").password(enc.encode(pw)).roles("CUSTOMER").build(),
+            User.withUsername("customer2").password(enc.encode(pw)).roles("CUSTOMER").build(),
             User.withUsername("agent1").password(enc.encode(pw)).roles("AGENT").build(),
             User.withUsername("admin1").password(enc.encode(pw)).roles("ADMIN").build());
     }

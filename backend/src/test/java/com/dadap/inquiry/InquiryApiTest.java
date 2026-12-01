@@ -7,6 +7,7 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -201,6 +202,21 @@ class InquiryApiTest extends InquiryTestBase {
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].content").value("최근 문의"))
                 .andExpect(jsonPath("$[1].content").value("예전 문의"));
+    }
+
+    @Test
+    @DisplayName("F7: 남의 문의는 확정된 것도 404, 없는 번호와 응답이 같다(존재 여부를 알 수 없다)")
+    void othersLookLikeMissing() throws Exception {
+        long id = JsonPath.<Number>read(postInquiry(body("내 문의")).andReturn().getResponse().getContentAsString(), "$.id").longValue();
+        mvc.perform(post("/api/admin/inquiries/" + id + "/answer").with(AGENT).contentType(MediaType.APPLICATION_JSON).content("{\"answer\":\"확정\"}"))
+                .andExpect(status().isOk());
+        var other = user("customer2").roles("CUSTOMER");
+        String others = mvc.perform(get("/api/inquiries/" + id).with(other)).andExpect(status().isNotFound()).andReturn().getResponse().getContentAsString();
+        String missing = mvc.perform(get("/api/inquiries/99999999").with(other)).andExpect(status().isNotFound()).andReturn().getResponse().getContentAsString();
+        assertThat(others).isEqualTo(missing);
+        mvc.perform(get("/api/inquiries/mine").with(other)).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/inquiries/" + id).with(CUSTOMER)).andExpect(status().isOk());
+        mvc.perform(get("/api/inquiries/" + id)).andExpect(status().isUnauthorized());
     }
 
     @Test
