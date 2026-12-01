@@ -15,6 +15,15 @@ class RegexMaskerTest {
     @DisplayName("개인정보 하나를 자리표시자로 바꾸고 count는 1")
     @CsvSource(delimiter = '|', value = {
         "010-1234-5678|[전화번호]",
+        "010 1234 5678|[전화번호]",
+        "010.1234.5678|[전화번호]",
+        "+82 10-1234-5678|[전화번호]",
+        "02-1234-5678|[전화번호]",
+        "021234567|[전화번호]",
+        "(02) 1234-5678|[전화번호]",
+        "031-123-4567|[전화번호]",
+        "070-1234-5678|[전화번호]",
+        "0507-1234-5678|[전화번호]",
         "01012345678|[전화번호]",
         "011-123-4567|[전화번호]",
         "0161234567|[전화번호]",
@@ -36,6 +45,14 @@ class RegexMaskerTest {
         Masked m = masker.mask("주문번호 20261126-004821 배송 언제 오나요?");
         assertThat(m.text()).isEqualTo("주문번호 20261126-004821 배송 언제 오나요?");
         assertThat(m.count()).isZero();
+    }
+
+    @ParameterizedTest
+    @DisplayName("대표번호·주문번호·상품번호·날짜·금액·품번은 그대로 둔다")
+    @CsvSource(delimiter = '|', value = {"1800-5402", "1588-8899", "20261126-021234567", "20261126-004821", "8472530106",
+        "2026-12-01", "6,000원", "FAN-STAND3Z-SW", "XU100557-21020A"})
+    void keeps(String text) {
+        assertThat(masker.mask(text)).isEqualTo(new Masked(text, 0));
     }
 
     @Test

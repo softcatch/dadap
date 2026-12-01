@@ -147,7 +147,8 @@ class InquiryService {
             i.aiLatencyMs = r.latencyMs();
             i.status = r.confidence() < MANUAL_THRESHOLD ? InquiryStatus.NEEDS_MANUAL : InquiryStatus.NEEDS_REVIEW;
         } catch (RuntimeException e) {
-            log.warn("AI 처리 실패 → 수동 분류 (inquiry id={})", i.id, e);
+            // 예외 메시지에는 LLM 요청·응답 본문이 섞일 수 있어 종류만 남긴다
+            log.warn("AI 처리 실패 → 직접 작성 대기: {}", e.getClass().getSimpleName());
             i.draft = null;
             i.citations = null;
             i.status = InquiryStatus.NEEDS_MANUAL;

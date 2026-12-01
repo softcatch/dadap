@@ -1,21 +1,31 @@
 package com.dadap.inquiry;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.dadap.ai.AiService;
 import com.dadap.common.Category;
 import com.dadap.store.Product;
 import java.time.Instant;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.ResultActions;
 
 /** F1 접수 · F2 고객 내 문의. */
 class InquiryApiTest extends InquiryTestBase {
+    @MockitoSpyBean(name = "fakeAiService") AiService ai;
 
     private ResultActions postInquiry(String json) throws Exception {
         return mvc.perform(post("/api/inquiries").with(CUSTOMER).contentType(MediaType.APPLICATION_JSON).content(json));
@@ -76,6 +86,22 @@ class InquiryApiTest extends InquiryTestBase {
     void contentTooLong() throws Exception {
         postInquiry(body("가".repeat(2001)))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").isNotEmpty());
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    @DisplayName("F2: 개인정보 5종 원문이 DB·응답·LLM 요청·로그에 없다")
+    void noPiiAnywhere(CapturedOutput log) throws Exception {
+        List<String> pii = List.of("010-1234-5678", "02-123-4567", "kim@example.com", "900101-1234567", "1234-5678-9012-3456");
+        String res = postInquiry(body("FAIL 주문 20261126-004821, 대표번호 1800-5402 / " + String.join(" / ", pii)))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+
+        ArgumentCaptor<String> sent = ArgumentCaptor.forClass(String.class);
+        verify(ai).analyze(sent.capture(), any());
+        Inquiry saved = repo.findAll().getFirst();
+        assertThat(saved.maskedCount).isEqualTo(5);
+        assertThat(saved.content).contains("20261126-004821", "1800-5402");
+        for (String p : pii) assertThat(List.of(saved.content, res, sent.getValue(), log.getAll())).noneMatch(t -> t.contains(p));
     }
 
     @Test
