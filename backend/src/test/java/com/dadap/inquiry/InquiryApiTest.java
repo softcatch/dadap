@@ -14,8 +14,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.dadap.ai.AiService;
 import com.dadap.ai.Evidence;
+import com.dadap.ai.EvidenceFinder;
 import com.dadap.ai.LawSearch;
 import com.dadap.store.Product;
+import com.jayway.jsonpath.JsonPath;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -32,6 +34,7 @@ import org.springframework.test.web.servlet.ResultActions;
 class InquiryApiTest extends InquiryTestBase {
     @MockitoSpyBean(name = "fakeAiService") AiService ai;
     @MockitoSpyBean(name = "fakeLawSearch") LawSearch laws;
+    @MockitoSpyBean EvidenceFinder finder;
     private final ArgumentCaptor<List<Evidence>> evidence = ArgumentCaptor.captor();
 
     private ResultActions postInquiry(String json) throws Exception {
@@ -141,6 +144,27 @@ class InquiryApiTest extends InquiryTestBase {
         postInquiry(body("반품 되나요?")).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("NEEDS_REVIEW"));
         verify(ai).draft(any(), any(), evidence.capture());
         assertThat(evidence.getValue()).hasSize(8);
+    }
+
+    @Test
+    @DisplayName("F5: LLM과 벡터가 모두 실패해도 201과 접수 번호, 상담원은 직접 써서 확정할 수 있다")
+    void allAiDownStillAnswerable() throws Exception {
+        doThrow(new IllegalStateException("벡터 실패")).when(laws).find(any());
+        String id = JsonPath.read(postInquiry(body("FAIL 문의")).andExpect(status().isCreated()).andExpect(jsonPath("$.id").isNumber())
+                .andReturn().getResponse().getContentAsString(), "$.id").toString();
+
+        mvc.perform(get("/api/admin/inquiries").param("status", "NEEDS_MANUAL").with(AGENT)).andExpect(jsonPath("$.totalElements").value(1));
+        mvc.perform(post("/api/admin/inquiries/" + id + "/answer").with(AGENT).contentType(MediaType.APPLICATION_JSON).content("{\"answer\":\"직접 쓴 답변\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ANSWERED"));
+        mvc.perform(get("/api/inquiries/" + id).with(CUSTOMER)).andExpect(jsonPath("$.answer").value("직접 쓴 답변"));
+    }
+
+    @Test
+    @DisplayName("F5: 정책 조회가 실패해도 문의는 저장된다")
+    void policyLookupFails() throws Exception {
+        doThrow(new IllegalStateException("DB 조회 실패")).when(finder).find(any(), any());
+        postInquiry(body("문의")).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("NEEDS_MANUAL"));
+        assertThat(repo.count()).isEqualTo(1);
     }
 
     // ---- 고객 ----

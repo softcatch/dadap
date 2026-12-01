@@ -136,6 +136,8 @@ class InquiryService {
             log.warn("AI 처리 실패 → 직접 작성 대기: {}", e.getClass().getSimpleName());
             i.draft = null;
             i.citations = null;
+            i.aiModel = null;
+            i.aiLatencyMs = null;
             i.status = InquiryStatus.NEEDS_MANUAL;
         }
     }

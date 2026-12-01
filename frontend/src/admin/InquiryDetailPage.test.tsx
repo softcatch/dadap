@@ -18,7 +18,7 @@ beforeEach(() => {
 describe('문의 상세', () => {
   it('초안이 없으면 안내 문구를 보여 준다', async () => {
     open({ draft: null, citations: [] })
-    expect(await screen.findByText('AI 초안이 없습니다. 직접 작성하거나 다시 생성하세요.')).toBeTruthy()
+    expect(await screen.findByText('AI 초안을 만들지 못했습니다. 직접 작성하거나 다시 생성하세요.')).toBeTruthy()
   })
 
   it('근거마다 출처 화면 링크와 확인일을 보여 준다', async () => {

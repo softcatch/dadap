@@ -72,7 +72,7 @@ function Detail({ id }: { id: number }) {
               <Button size="small" loading={redraft.isPending} onClick={() => !dirty && redraft.mutate()}>↻ 다시 생성</Button>
             </Popconfirm>
           }>
-            {d.draft == null && <Alert type="info" title="AI 초안이 없습니다. 직접 작성하거나 다시 생성하세요." style={{ marginBottom: 12 }} />}
+            {d.draft == null && <Alert type="info" title="AI 초안을 만들지 못했습니다. 직접 작성하거나 다시 생성하세요." style={{ marginBottom: 12 }} />}
             <Input.TextArea value={text} onChange={e => setEdited(e.target.value)} autoSize={{ minRows: 8 }} maxLength={3000} showCount style={{ lineHeight: 1.7 }} />
             {d.citations.length > 0 && <h3 style={{ margin: '20px 0 4px', fontSize: 15 }}>근거 문서</h3>}
             {d.citations.map(c => (
