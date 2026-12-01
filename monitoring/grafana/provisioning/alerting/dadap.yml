@@ -1,0 +1,31 @@
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: dadap
+    folder: 다답
+    interval: 10s
+    rules:
+      - uid: dadap-5xx
+        title: 5xx 비율 5% 초과
+        condition: C
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        annotations: { summary: "API 5xx가 1분 넘게 5%를 초과했습니다. runbook.md를 따라 확인하세요." }
+        labels: { severity: critical }
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: (sum(rate(http_server_requests_seconds_count{uri=~"/api/.*",status=~"5.."}[1m])) or vector(0)) / clamp_min(sum(rate(http_server_requests_seconds_count{uri=~"/api/.*"}[1m])), 0.001)
+          - refId: C
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions: [{ evaluator: { type: gt, params: [0.05] } }]
