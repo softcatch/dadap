@@ -20,6 +20,13 @@ test.describe('역할별 접근', () => {
     await expect(page.getByRole('link', { name: '지식창고' })).toHaveCount(0)
   })
 
+  test('tech1은 수리 화면만 쓴다', async ({ browser }) => {
+    const page = await loginAs(browser, 'tech1')
+    await page.goto('/admin/inbox')
+    await expect(page).toHaveURL(/\/admin\/repairs$/)
+    await expect(page.getByRole('link', { name: /문의함/ })).toHaveCount(0)
+  })
+
   test('admin1 사이드바에는 지식창고가 있다', async ({ browser }) => {
     const page = await loginAs(browser, 'admin1')
     await expect(page.getByRole('link', { name: '지식창고' })).toBeVisible()

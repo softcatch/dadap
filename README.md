@@ -1,58 +1,70 @@
 # 다답 (Dadap)
 
-**많은 문의에 다 답한다.** 쇼핑몰 고객 문의를 AI가 분류하고, 법령·정책 문서를 근거로 답변 초안을 만들고, 상담원이 검수해서 발송하는 CS 서비스입니다.
+**많은 문의에 다 답한다.** 여러 스토어의 상품 문의를 받아, 스토어 정책과 법령을 근거로 AI가 답변 초안을 쓰고, 상담원이 확정하고, 수리와 부품 재고까지 이어지는 시스템입니다.
 
-| 고객 — 문의 작성 | 고객 — 답변 확인 | 상담원 — 검수·발송 |
-| --- | --- | --- |
-| ![문의 작성](screenshots/02-customer-new-inquiry.png) | ![답변 확인](screenshots/08-customer-answered.png) | ![검수](screenshots/06-admin-detail-draft.png) |
+| 고객 — 상품에서 문의 | 상담원 — 초안과 근거 | 담당자 — 수리·재고 | 운영 — 지표 |
+| --- | --- | --- | --- |
+| ![상품](screenshots/01-products.png) | ![초안](screenshots/02-agent-draft.png) | ![수리](screenshots/03-tech-repairs.png) | ![지표](screenshots/04-grafana.png) |
 
-## 핵심 기능
+> 네이버·각 브랜드와 무관한 학습용 프로젝트입니다. 수리 접수와 부품 재고는 가상의 업무입니다.
 
-- **개인정보 마스킹**: 전화번호·이메일·주민번호·카드번호를 저장 전과 LLM 호출 전에 `[전화번호]` 같은 표시로 바꿉니다. 주문번호는 그대로 둡니다.
-- **자동 분류**: 배송 · 환불·반품 · 결제 · 상품 · 회원 · 기타 6개 유형과 신뢰도를 매깁니다. 신뢰도가 0.6 미만이거나 AI 호출이 실패하면 "수동 분류 필요"로 넘깁니다. 이때도 문의는 반드시 저장합니다.
-- **근거 있는 답변 초안 (RAG)**: Oracle 23ai `VECTOR` 검색으로 지식창고 문서를 찾고, 문장마다 `[n]` 인용을 붙입니다. 근거 범위를 벗어난 번호는 서버에서 지우고, 근거가 없으면 지어내지 않고 "확인 후 안내드리겠습니다"라고 씁니다.
-- **상담원 검수**: 초안을 수정해서 발송하면 인용 번호를 뺀 답변이 고객에게 갑니다. 다시 생성하기와 유형 수정도 할 수 있습니다.
-- **역할 분리**: 고객 / 상담원 / 관리자. 지식창고 관리는 관리자만 할 수 있습니다.
+## 흐름
+
+```text
+고객: 상품에서 문의 ─▶ 스토어·모델 자동 입력 ─▶ 마스킹
+  └─ 근거 찾기 ─┬─ SQL    이 상품·스토어 공통·네이버 공통 정책 전부 (공식몰 조건 제외)
+                └─ 벡터   법령·분쟁해결기준 상위 4건 (실패하면 정책만)
+  └─ LLM 1회 ─┬─ 성공 → 검토 대기 (초안 + 근거 + 출처 + 확인일)
+              └─ 실패 → 직접 작성 대기 (문의는 반드시 저장)
+상담원: 고쳐서 확정 ─▶ 고객에게 공개 ─▶ 수리 접수
+담당자: 교체 완료 ─▶ 상태 + 재고 1개 차감 + 사용 이력 (한 트랜잭션), 재고가 없으면 보류
+```
 
 ## 구조
 
 ```text
-React (Vite·TS·TanStack Query·Ant Design)
-   │  /api  (nginx 프록시, 세션 쿠키)
-Spring Boot 4.2 ─ Spring Security (역할 3개)
-   ├─ 문의 API ── Masker ── AiService ─┬─ OpenAI (분류·초안, gpt-6-luna)
-   │                                   └─ VectorStore 검색 (text-embedding-3-small)
-   └─ 지식창고 API ── 조각내기 ── VectorStore 저장
-Oracle 23ai Free ── 문의·문서 테이블 + VECTOR 테이블
-```
-
-```text
-[문의 흐름]
-고객 접수 → 마스킹 → 분류 → 근거 검색 → 초안 → 저장(검토 대기)
-상담원 문의함 → 상세(근거 확인·수정) → 발송 → 고객 화면(30초 폴링) "답변 완료" → 👍👎
+React ─ nginx ─▶ Spring Boot ─▶ Oracle 23ai (업무 테이블 + VECTOR)
+                    │    └────▶ OpenAI (초안 gpt-6-luna, 임베딩 text-embedding-3-small)
+                    ▼
+          Prometheus ─▶ Grafana (지표 11칸 + 5xx 경보)
 ```
 
 ## 실행
 
 ```bash
 cp .env.example .env            # OPENAI_API_KEY 입력 (키 없이 시연하려면 SPRING_PROFILES_ACTIVE=fake-ai)
-docker compose up -d --build    # http://localhost:3000
+docker compose up -d --build    # 화면 http://localhost:3000 · Grafana http://127.0.0.1:3011 (admin / admin)
 ```
 
-- 시드 계정: `customer1` / `agent1` / `admin1`, 비밀번호 `pass1234`
-- 지식창고가 비어 있으면 시작할 때 `knowledge/` 문서를 자동으로 등록합니다.
-- 프론트만 서버 없이 띄우기: `cd frontend && npm i && npm run dev:fx` (예시 데이터 모드)
+- 시드 계정: `customer1` `customer2` / `agent1` / `tech1` / `admin1`, 비밀번호 `pass1234`
+- 시작할 때 `knowledge/`의 바뀐 문서만 다시 등록합니다. 스토어 문서가 하나라도 잘못되면 이전 내용을 유지합니다.
+- `monitoring/grafana`의 경보를 바꾸면 `docker compose restart grafana`로 반영합니다. 장애 대응은 [runbook.md](runbook.md).
+
+## 요구사항과 검증
+
+| ID | 요구사항 | 확인 |
+| --- | --- | --- |
+| F1 | 스토어·모델 자동 입력 | `InquiryApiTest` |
+| F2 | 저장·LLM·로그 마스킹 | `RegexMaskerTest`, `InquiryApiTest.noPiiAnywhere` |
+| F3 | RAG, LLM 1회·재시도 0회·시간 제한 | `PolicySeedTest`, `OpenAiCallTest` |
+| F4 | 근거 번호 검증, 출처·확인일 | `OpenAiServiceTest` |
+| F5 | LLM이 실패해도 저장 | `InquiryApiTest`, `OpenAiCallTest` |
+| F6·F7 | 확정 전 숨김, 본인 문의만 | `InquiryApiTest` |
+| F8~F10 | 수리 접수, 완료·차감·이력, 입고 | `RepairApiTest` |
+| O1·O2 | 한 번에 실행, 상태 확인·재시작 | 앱 강제 종료 → 자동 재시작, DB 정지 → 70초에 unhealthy |
+| O3·O4 | 지표 4종, KPI 3개 | Grafana, `KpiTest` |
+| O5 | 요청 번호 추적 | `RequestIdTest` |
+| O6 | 5xx 경보 | DB를 멈춰 확인: 101초에 발생, 복구 61초 뒤 해제 |
 
 ## 테스트
 
 | 범위 | 도구 | 개수 | 실행 |
 | --- | --- | --- | --- |
-| 문의·보안 API 통합 | JUnit 5 · MockMvc · Testcontainers(Oracle Free) | 35 | `cd backend && ./gradlew test` |
-| 마스킹·인용 검증·지식창고 단위 | JUnit 5 · Mockito | 45 | (위와 같이 실행) |
-| 고객·관리 화면 | Vitest · Testing Library | 33 | `cd frontend && npm test` |
-| 시연 흐름 E2E (실행 중인 스택 대상) | Playwright | 8 | `cd e2e && npx playwright test` |
+| 서버 | JUnit 5 · MockMvc · Testcontainers(Oracle Free) | 123 | `cd backend && ./gradlew test` |
+| 화면 | Vitest · Testing Library | 42 | `cd frontend && npm test` |
+| 실행 중인 스택 전체 흐름 | Playwright | 9 | `cd e2e && npx playwright test` |
 
-E2E는 실제 OpenAI를 호출합니다(실행 1회당 문의 1건 + 임베딩 1회). 백엔드 테스트는 `fake-ai` 프로필을 써서 외부 API를 호출하지 않습니다.
+E2E만 실제 OpenAI를 호출합니다(실행 1회당 문의 1건). 서버 테스트는 외부 API를 부르지 않습니다.
 
 ## 지식창고 문서
 
@@ -61,18 +73,18 @@ E2E는 실제 OpenAI를 호출합니다(실행 1회당 문의 1건 + 임베딩 1
 | 전자상거래법 청약철회·환급 조문 발췌 | 국가법령정보센터 |
 | 소비자분쟁해결기준 (일반기준, 인터넷쇼핑몰업·의복류·전자제품) | 공정거래위원회 고시, 소비자기본법 시행령 |
 | 전자상거래(인터넷사이버몰) 표준약관 발췌 | 공정거래위원회 |
-| 다답몰 운영정책 | **가상** (시연용, 법 기준보다 소비자에게 불리하지 않게 작성) |
+| 다답몰 운영정책 | **가상**. 실제 스토어 답변에 섞이지 않게 검색에서 제외 |
 
 법령과 고시는 저작권법 제7조에 따라 보호받지 않는 저작물입니다. 각 파일 머리말에 출처 URL과 가져온 날짜를 적었습니다. `knowledge/sample-inquiries.md`에는 시연용 가상 문의 30건이 있습니다.
 
-다답은 네이버와 조사 대상 브랜드에 소속되지 않은 학습용 프로젝트입니다. [스토어별 상품과 상담 정책](knowledge/stores/README.md)에 20개 스토어·브랜드의 모델 200개와 출처를 정리했습니다. MVP에서는 Oracle `POLICY`로 상품별 정책을 조회합니다. 현재 벡터 자동 등록은 `knowledge/` 바로 아래의 문서만 읽습니다.
+[스토어별 상품과 상담 정책](knowledge/stores/README.md)에 20개 스토어·브랜드의 모델 200개와 출처가 있습니다. 표 한 행(글은 한 문단)을 한 조각으로 Oracle `POLICY`에 넣습니다.
 
 ## 일부러 단순하게 둔 것 (다음 단계)
 
 | 지금 | 한계 | 다음 단계 |
 | --- | --- | --- |
-| AI 처리를 요청 안에서 동기로 실행 (접수 응답 약 5~6초) | 동시 접수가 늘면 요청 스레드가 묶임 | 큐 기반 비동기 처리, 전후 수치 측정 |
+| AI 처리를 요청 안에서 동기로 실행 (접수 응답 약 4~7초) | 동시 접수가 늘면 요청 스레드가 묶임 | 큐 기반 비동기 처리, 전후 수치 측정 |
 | 고객 화면 30초 폴링 | 헛요청, 감지 지연 | 측정 후 SSE 푸시 + 서버 간 알림 |
-| 시드 계정 3개 (메모리) | 회원가입 없음 | DB 사용자 테이블 |
-| 마스킹본만 저장 | 원문 열람 불가 | 원문 암호화 저장 + 권한자 열람·감사 로그 |
-| 프롬프트·모델 고정 | 비교 불가 | 피처 플래그로 A/B 비교, AI 비상 스위치 |
+| 시드 계정 5개 (메모리) | 회원가입 없음 | DB 사용자 테이블 |
+| 상담원·담당자가 모든 스토어를 봄 | 스토어 간 정보 노출 | 스토어별 접근권한 + 열람 기록 |
+| 재고 차감은 순차 실행만 보장 | 동시에 완료하면 재고보다 많이 완료될 수 있음 | 재현 후 조건부 UPDATE |
