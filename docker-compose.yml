@@ -1,5 +1,6 @@
 services:
   oracle:
+    restart: unless-stopped
     image: gvenzl/oracle-free:23-slim
     ports: ["127.0.0.1:1521:1521"]
     environment:
@@ -13,6 +14,7 @@ services:
       retries: 30
 
   backend:
+    restart: unless-stopped
     build: ./backend
     environment:
       DB_URL: jdbc:oracle:thin:@oracle:1521/FREEPDB1
@@ -29,10 +31,11 @@ services:
       test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health/readiness"]
       interval: 10s
       timeout: 5s
-      retries: 12
+      retries: 3
       start_period: 60s
 
   frontend:
+    restart: unless-stopped
     build: ./frontend
     ports: ["3000:80"]
     depends_on:
