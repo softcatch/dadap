@@ -9,7 +9,8 @@ export type Me = { username: string; role: Role }
 export type Product = { id: number; storeId: number; storeName: string; model: string; kind: string | null }
 export type Inquiry = {
   id: number; storeName: string | null; model: string | null; orderNo: string | null; content: string
-  status: Status; answer: string | null; answeredAt: string | null; createdAt: string
+  status: Status; createdAt: string
+  answer?: string | null; answeredAt?: string | null // 확정 전에는 고객 응답에 없다
 }
 export type InquiryRow = {
   id: number; storeName: string | null; model: string | null; status: Status

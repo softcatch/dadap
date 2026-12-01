@@ -2,6 +2,7 @@ package com.dadap.inquiry;
 
 import com.dadap.ai.Citation;
 import com.dadap.store.Product;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import java.util.List;
 
@@ -17,6 +18,8 @@ final class InquiryViews {
         return p == null ? null : p.model;
     }
 
+    /** 고객용. 상담원이 확정하기 전에는 초안은 물론 answer 필드도 내보내지 않는다. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     record InquiryView(Long id, String storeName, String model, String orderNo, String content, InquiryStatus status,
                        String answer, Instant answeredAt, Instant createdAt) {
         static InquiryView of(Inquiry i) {

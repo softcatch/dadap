@@ -167,6 +167,25 @@ class InquiryApiTest extends InquiryTestBase {
         assertThat(repo.count()).isEqualTo(1);
     }
 
+    // ---- 확정 전 숨김 ----
+
+    @Test
+    @DisplayName("F6: 확정 전에는 접수 응답·목록·상세 어디에도 초안·근거·답변이 없고, 확정 후 답변만 보인다")
+    void hiddenUntilConfirmed() throws Exception {
+        List<String> secret = List.of("draft", "citations", "answer", "answeredAt", "aiModel", "askItems");
+        String created = postInquiry(body("반품 되나요?")).andReturn().getResponse().getContentAsString();
+        Inquiry i = repo.findAll().getFirst();
+        assertThat(i.draft).isNotBlank();
+        String list = mvc.perform(get("/api/inquiries/mine").with(CUSTOMER)).andReturn().getResponse().getContentAsString();
+        String one = mvc.perform(get("/api/inquiries/" + i.id).with(CUSTOMER)).andReturn().getResponse().getContentAsString();
+        for (String res : List.of(created, list, one)) for (String f : secret) assertThat(res).doesNotContain("\"" + f + "\"");
+
+        mvc.perform(post("/api/admin/inquiries/" + i.id + "/answer").with(AGENT).contentType(MediaType.APPLICATION_JSON).content("{\"answer\":\"확정 답변\"}"));
+        mvc.perform(get("/api/inquiries/" + i.id).with(CUSTOMER))
+                .andExpect(jsonPath("$.answer").value("확정 답변")).andExpect(jsonPath("$.answeredAt").isNotEmpty())
+                .andExpect(jsonPath("$.draft").doesNotExist()).andExpect(jsonPath("$.citations").doesNotExist());
+    }
+
     // ---- 고객 ----
 
     @Test
