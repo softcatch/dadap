@@ -19,7 +19,7 @@
 .cust .b-green { background: var(--green-bg); color: var(--green); }
 .cust .field { display: grid; gap: 6px; margin-bottom: 16px; border: 0; padding: 0; min-width: 0; }
 .cust .field > label, .cust .field > legend { font-weight: 600; font-size: 13px; padding: 0; margin-bottom: 6px; }
-.cust .field input, .cust .field textarea { border: 1px solid var(--line); border-radius: 8px; padding: 12px; background: #fff; width: 100%; }
+.cust .field input, .cust .field textarea, .cust .field select { border: 1px solid var(--line); border-radius: 8px; padding: 12px; background: #fff; width: 100%; }
 .cust .field textarea { min-height: 140px; resize: vertical; }
 .cust .hint { color: var(--sub); font-size: 12px; font-weight: 400; }
 .cust .muted { color: var(--sub); }

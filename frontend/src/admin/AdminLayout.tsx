@@ -47,7 +47,7 @@ function Shell({ me }: { me: Me }) {
   return (
     <div className="adm">
       <aside className="adm-side">
-        <div className="adm-logo">다<span>답</span> <Tag>관리자</Tag></div>
+        <div className="adm-logo">다<span>답</span> <Tag>{ROLE_LABEL[me.role]}</Tag></div>
         <nav className="adm-nav">
           {me.role !== 'TECH' && <Link to="/admin/inbox" className={/^\/admin\/(inbox|inquiries)/.test(pathname) ? 'on' : ''}>
             문의함 <Badge count={stats.data?.open} color="#f04452" />
@@ -56,7 +56,7 @@ function Shell({ me }: { me: Me }) {
           {me.role === 'ADMIN' && <Link to="/admin/knowledge" className={pathname.startsWith('/admin/knowledge') ? 'on' : ''}>지식창고</Link>}
         </nav>
         <div className="adm-user">
-          <span><b>{me.username}</b> <span className="adm-muted">{ROLE_LABEL[me.role]}</span></span>
+          <b>{me.username}</b>
           <Button size="small" type="text" onClick={logout}>로그아웃</Button>
         </div>
       </aside>

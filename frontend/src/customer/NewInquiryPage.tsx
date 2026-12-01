@@ -27,7 +27,7 @@ function NewInquiryForm({ productId }: { productId: number }) {
       <h1>무엇을 도와드릴까요?</h1>
       <p className="muted" style={{ margin: '8px 0 24px' }}>상담원이 확인 후 답변해요</p>
       <form className="card" onSubmit={submit}>
-        <p className="field"><span className="muted">{product.storeName}</span> <b>{product.model}</b> <span className="muted">{product.kind}</span></p>
+        <p data-testid="product" style={{ marginBottom: 16 }}><span className="muted">{product.storeName}</span> <b>{product.model}</b> <span className="muted">{product.kind}</span></p>
         <div className="field">
           <label htmlFor="content">문의 내용</label>
           <textarea id="content" required maxLength={MAX} aria-describedby="content-hint" value={content} onChange={e => setContent(e.target.value)} />
