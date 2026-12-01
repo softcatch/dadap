@@ -1,9 +1,11 @@
 package com.dadap.knowledge;
 
 import com.dadap.common.Category;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.data.domain.Sort;
@@ -12,11 +14,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/** 문서 등록(조각내기 → VectorStore) · 목록 · 삭제. 조각 metadata: docId, title, section. */
+/** 문서 등록(조각내기 → VectorStore) · 목록 · 삭제. 조각 metadata: docId, title, section, url, checkedOn. */
 @Service
 public class KnowledgeService {
 
     private static final int MAX_CHUNK = 800;
+    private static final Pattern FETCHED = Pattern.compile("fetched:\\s*(\\d{4}-\\d{2}-\\d{2})");
 
     private final KnowledgeDocRepository repo;
     private final VectorStore vectorStore;
@@ -36,12 +39,16 @@ public class KnowledgeService {
         doc.title = title;
         doc.category = category;
         doc.sourceUrl = sourceUrl;
+        var fetched = FETCHED.matcher(text);
+        doc.checkedOn = fetched.find() ? fetched.group(1) : LocalDate.now().toString();   // 직접 올린 문서는 올린 날
         repo.saveAndFlush(doc);
 
         List<Document> chunks = new ArrayList<>();
         for (String[] c : chunk(text, title)) {
             // OracleVectorStore는 Long metadata를 조용히 버린다(String·Integer·Float·Double·Boolean만 저장) → int로 넣는다
-            chunks.add(new Document(c[1], Map.of("docId", doc.id.intValue(), "title", title, "section", c[0])));
+            // 조각만 봐도 어느 문서의 어느 조문인지 알 수 있게 제목을 앞에 붙인다
+            chunks.add(new Document("[" + title + " > " + c[0] + "]\n" + c[1], Map.of("docId", doc.id.intValue(), "title", title, "section", c[0],
+                    "url", sourceUrl == null ? "" : sourceUrl, "checkedOn", doc.checkedOn)));
         }
         if (chunks.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "문서에 본문이 없습니다");
         vectorStore.add(chunks);

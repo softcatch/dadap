@@ -4,18 +4,22 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.dadap.common.Category;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.util.DigestUtils;
 
 class KnowledgeSeedLoaderTest {
 
@@ -39,13 +43,11 @@ class KnowledgeSeedLoaderTest {
     @DisplayName("머리말에서 제목·출처·카테고리를 읽고, 카테고리가 없거나 모르면 null, 제목이 없으면 파일명")
     void parsesHeader() throws Exception {
         Files.writeString(dir.resolve("a.md"), "# 반품 안내\n<!-- source: https://x.kr/a | category: RETURN | fetched: 2026-11-27 -->\n본문");
-        Files.writeString(dir.resolve("b.md"), "# 운영정책\n<!-- source: (가상) | fetched: 2026-11-27 -->\n본문");
         Files.writeString(dir.resolve("c.md"), "<!-- category: SHIPPING -->\n본문");
 
         run("sk-test");
 
         verify(service).register(eq("반품 안내"), eq(Category.RETURN), eq("https://x.kr/a"), anyString());
-        verify(service).register(eq("운영정책"), isNull(), eq("(가상)"), anyString());
         verify(service).register(eq("c"), isNull(), isNull(), anyString());
     }
 
@@ -64,12 +66,45 @@ class KnowledgeSeedLoaderTest {
     }
 
     @Test
-    @DisplayName("이미 문서가 있으면 건너뛴다")
-    void skipsWhenNotEmpty() throws Exception {
+    @DisplayName("해시가 같으면 건너뛰고, 바뀌면 새로 등록한 뒤 옛 문서를 지운다")
+    void syncByHash() throws Exception {
         Files.writeString(dir.resolve("a.md"), "# 문서\n본문");
-        when(repo.count()).thenReturn(1L);
+        KnowledgeDoc old = new KnowledgeDoc();
+        old.id = 5L;
+        old.title = "문서";
+        old.seedFile = "a.md";
+        old.hash = DigestUtils.md5DigestAsHex("# 문서\n본문".getBytes(StandardCharsets.UTF_8));
+        when(repo.findAll()).thenReturn(List.of(old));
         run("sk-test");
         verify(service, never()).register(anyString(), any(), any(), anyString());
+
+        Files.writeString(dir.resolve("a.md"), "# 문서\n바뀐 본문");
+        run("sk-test");
+        var order = inOrder(service);
+        order.verify(service).register(eq("문서"), any(), any(), anyString());
+        order.verify(service).delete(5L);
+    }
+
+    @Test
+    @DisplayName("가상 정책은 등록하지 않고, 예전에 등록한 것도 지운다")
+    void dropsFiction() throws Exception {
+        Files.copy(REAL.resolve("04-다답몰-운영정책.md"), dir.resolve("04.md"));
+        KnowledgeDoc old = new KnowledgeDoc();
+        old.id = 4L;
+        old.title = "다답몰 운영정책";
+        old.sourceUrl = "(가상)";
+        when(repo.findAll()).thenReturn(List.of(old));
+        run("sk-test");
+        verify(service).delete(4L);
+        verify(service, never()).register(anyString(), any(), any(), anyString());
+    }
+
+    @Test
+    @DisplayName("임베딩이 실패해도 앱은 뜬다")
+    void survivesFailure() throws Exception {
+        Files.writeString(dir.resolve("a.md"), "# 문서\n본문");
+        when(service.register(anyString(), any(), any(), anyString())).thenThrow(new IllegalStateException("x"));
+        run("sk-test");
     }
 
     @Test

@@ -8,7 +8,10 @@ spring:
     open-in-view: false
   servlet.multipart.max-file-size: 1MB
   ai:
+    retry.max-attempts: 1          # 자동 재시도 없음
     openai:
+      timeout: 20s
+      max-retries: 0
       api-key: ${OPENAI_API_KEY:missing}
       chat.options.model: ${OPENAI_CHAT_MODEL:gpt-6-luna}
       embedding.options.model: text-embedding-3-small

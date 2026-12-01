@@ -27,12 +27,12 @@ describe('api', () => {
 
   it('204 응답이면 undefined를 돌려준다', async () => {
     mockFetch(res(204))
-    await expect(api.rate(1, true)).resolves.toBeUndefined()
+    await expect(api.logout()).resolves.toBeUndefined()
   })
 
   it('adminInquiries는 빈 값을 쿼리스트링에서 뺀다', async () => {
     const f = mockFetch(res(200, { content: [], totalElements: 0, page: 0, size: 20 }))
-    await api.adminInquiries({ status: 'NEEDS_REVIEW', category: undefined, q: '', page: 0 })
+    await api.adminInquiries({ status: 'NEEDS_REVIEW', q: '', page: 0 })
     expect(f.mock.calls[0][0]).toBe('/api/admin/inquiries?status=NEEDS_REVIEW&page=0')
   })
 

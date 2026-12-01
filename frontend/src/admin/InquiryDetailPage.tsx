@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Alert, App, Button, Card, Input, Popconfirm, Result, Select, Space, Spin, Typography } from 'antd'
+import { Alert, App, Button, Card, Input, Popconfirm, Result, Spin, Typography } from 'antd'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { api, CATEGORY_LABEL, type Category, type InquiryDetail } from '../api'
-import { CATEGORY_OPTIONS, fmt, stripCitations } from './util'
-import { Conf, StatusTag } from './ui'
+import { api, type InquiryDetail } from '../api'
+import { fmt, stripCitations } from './util'
+import { StatusTag } from './ui'
 
 // 라우트 파라미터가 바뀌면 편집 중인 초안 상태도 새로 시작하도록 key로 다시 마운트.
 export default function InquiryDetailPage() {
@@ -31,7 +31,6 @@ function Detail({ id }: { id: number }) {
     message.success(msg)
   }
   const onError = (e: Error) => message.error(e.message)
-  const category = useMutation({ mutationFn: (c: Category) => api.updateCategory(id, c), onSuccess: d => onSuccess(d, '유형을 수정했습니다'), onError })
   const redraft = useMutation({ mutationFn: () => api.redraft(id), onSuccess: d => { setEdited(null); onSuccess(d, '초안을 다시 생성했습니다') }, onError })
   const send = useMutation({ mutationFn: (a: string) => api.answer(id, a), onSuccess: d => { onSuccess(d, '답변을 발송했습니다'); navigate(inbox) }, onError })
 
@@ -60,17 +59,7 @@ function Detail({ id }: { id: number }) {
             {d.askItems && <p className="adm-muted" style={{ marginTop: 10, fontSize: 12 }}>확인할 항목: {d.askItems}</p>}
             {d.maskedCount > 0 && <p className="adm-muted" style={{ marginTop: 10, fontSize: 12 }}>🔒 개인정보 {d.maskedCount}건 마스킹됨</p>}
           </Card>
-          <Card title="AI 분석">
-            <Space wrap>
-              <Select<Category> value={d.finalCategory ?? d.aiCategory ?? undefined} placeholder="유형 선택" options={CATEGORY_OPTIONS} style={{ width: 140 }}
-                onChange={c => category.mutate(c)} loading={category.isPending} disabled={answered} />
-              {d.finalCategory && d.aiCategory && d.finalCategory !== d.aiCategory && <span className="adm-muted">AI 판단: {CATEGORY_LABEL[d.aiCategory]}</span>}
-              <span className="adm-muted">신뢰도</span><Conf v={d.confidence} />
-            </Space>
-            <div className="adm-muted" style={{ marginTop: 12, fontSize: 13 }}>
-              모델 {d.aiModel ?? '—'} · {d.aiLatencyMs != null ? `${d.aiLatencyMs}ms` : '—'}
-            </div>
-          </Card>
+          <Card title="AI 정보"><span className="adm-muted">모델 {d.aiModel ?? '—'} · {d.aiLatencyMs != null ? `${d.aiLatencyMs}ms` : '—'}</span></Card>
         </div>
 
         {answered ? (
@@ -88,7 +77,7 @@ function Detail({ id }: { id: number }) {
             {d.citations.length > 0 && <h3 style={{ margin: '20px 0 4px', fontSize: 15 }}>근거 문서</h3>}
             {d.citations.map(c => (
               <div className="adm-src" key={c.no}>
-                <b>[{c.no}]</b>{c.title} › {c.section} <span className="adm-muted">· 유사도 {c.score.toFixed(2)}</span>
+                <b>[{c.no}]</b>{c.title}{c.section && ` › ${c.section}`}
                 <div className="adm-muted" style={{ marginTop: 4 }}>{c.snippet}</div>
               </div>
             ))}

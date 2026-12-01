@@ -1,12 +1,10 @@
 package com.dadap.inquiry;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.dadap.common.Category;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -42,7 +40,7 @@ class AdminInquiryApiTest extends InquiryTestBase {
     }
 
     @Test
-    @DisplayName("목록: status=OPEN은 검토 대기 + 수동 분류 필요 (문의함 기본값)")
+    @DisplayName("목록: status=OPEN은 검토 대기 + 직접 작성 대기 (문의함 기본값)")
     void listOpen() throws Exception {
         Instant now = Instant.now();
         save("c", "검토", InquiryStatus.NEEDS_REVIEW, now);
@@ -62,35 +60,6 @@ class AdminInquiryApiTest extends InquiryTestBase {
         mvc.perform(get("/api/admin/inquiries").param("status", "DONE").with(AGENT))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").exists());
-    }
-
-    @Test
-    @DisplayName("목록: category 필터는 AI 분류 기준")
-    void listByCategory() throws Exception {
-        Inquiry pay = save("c", "결제", InquiryStatus.NEEDS_REVIEW, Instant.now());
-        pay.aiCategory = Category.PAYMENT;
-        repo.save(pay);
-        save("c", "기타", InquiryStatus.NEEDS_REVIEW, Instant.now());
-
-        mvc.perform(get("/api/admin/inquiries").param("category", "PAYMENT").with(AGENT))
-                .andExpect(jsonPath("$.totalElements").value(1))
-                .andExpect(jsonPath("$.content[0].aiCategory").value("PAYMENT"));
-    }
-
-    @Test
-    @DisplayName("목록: category 필터는 상담원 확정 유형이 있으면 그걸 기준으로")
-    void listByFinalCategory() throws Exception {
-        Inquiry fixed = save("c", "확정", InquiryStatus.NEEDS_REVIEW, Instant.now());
-        fixed.aiCategory = Category.PAYMENT;
-        fixed.finalCategory = Category.DELIVERY;
-        repo.save(fixed);
-
-        mvc.perform(get("/api/admin/inquiries").param("category", "PAYMENT").with(AGENT))
-                .andExpect(jsonPath("$.totalElements").value(0));
-        mvc.perform(get("/api/admin/inquiries").param("category", "DELIVERY").with(AGENT))
-                .andExpect(jsonPath("$.totalElements").value(1))
-                .andExpect(jsonPath("$.content[0].aiCategory").value("PAYMENT"))
-                .andExpect(jsonPath("$.content[0].finalCategory").value("DELIVERY"));
     }
 
     @Test
@@ -171,30 +140,7 @@ class AdminInquiryApiTest extends InquiryTestBase {
                 .andExpect(jsonPath("$.customer").value("customer1"))
                 .andExpect(jsonPath("$.citations.length()").value(1))
                 .andExpect(jsonPath("$.citations[0].no").value(1))
-                .andExpect(jsonPath("$.citations[0].title").value("가짜 정책 문서"));
-    }
-
-    @Test
-    @DisplayName("PATCH category → NEEDS_MANUAL이 NEEDS_REVIEW로")
-    void changeCategoryPromotesManual() throws Exception {
-        long id = create(body("애매한 문의"));
-        mvc.perform(patch("/api/admin/inquiries/{id}", id).with(AGENT)
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"category\":\"PAYMENT\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.finalCategory").value("PAYMENT"))
-                .andExpect(jsonPath("$.aiCategory").value("ETC"))
-                .andExpect(jsonPath("$.status").value("NEEDS_REVIEW"));
-    }
-
-    @Test
-    @DisplayName("PATCH category 후 redraft → 상담원 확정 유형 유지")
-    void redraftKeepsFinalCategory() throws Exception {
-        long id = create(body("배송 문의"));
-        mvc.perform(patch("/api/admin/inquiries/{id}", id).with(AGENT)
-                .contentType(MediaType.APPLICATION_JSON).content("{\"category\":\"PAYMENT\"}"));
-        mvc.perform(post("/api/admin/inquiries/{id}/redraft", id).with(AGENT))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.finalCategory").value("PAYMENT"));
+                .andExpect(jsonPath("$.citations[0].title").value("부품 호환"));
     }
 
     // ---- 다시 생성 ----

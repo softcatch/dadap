@@ -42,12 +42,6 @@ describe('문의 상세', () => {
     expect(api.adminInquiries).toHaveBeenLastCalledWith(expect.objectContaining({ status: undefined, q: '송장' }))
   })
 
-  it('상담원이 유형을 바꿨으면 Select에 확정 유형, 옆에 AI 판단을 보여 준다', async () => {
-    open({ aiCategory: 'RETURN', finalCategory: 'DELIVERY' })
-    expect(await screen.findByText('AI 판단: 환불·반품')).toBeTruthy()
-    expect(screen.getByTitle('배송')).toBeTruthy()
-  })
-
   it('답변 완료 문의는 보낸 답변만 읽기 전용으로 보여 준다', async () => {
     open({ status: 'ANSWERED', answer: '보낸 답변 본문입니다', answeredAt: '2026-11-26T05:20:00Z', answeredBy: 'agent1' })
     expect(await screen.findByText('보낸 답변 본문입니다')).toBeTruthy()

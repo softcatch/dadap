@@ -2,6 +2,10 @@ package com.dadap.inquiry;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -9,7 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.dadap.ai.AiService;
-import com.dadap.common.Category;
+import com.dadap.ai.Evidence;
+import com.dadap.ai.LawSearch;
 import com.dadap.store.Product;
 import java.time.Instant;
 import java.util.List;
@@ -23,24 +28,21 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.ResultActions;
 
-/** F1 접수 · F2 고객 내 문의. */
+/** 접수 · 고객 내 문의. */
 class InquiryApiTest extends InquiryTestBase {
     @MockitoSpyBean(name = "fakeAiService") AiService ai;
+    @MockitoSpyBean(name = "fakeLawSearch") LawSearch laws;
+    private final ArgumentCaptor<List<Evidence>> evidence = ArgumentCaptor.captor();
 
     private ResultActions postInquiry(String json) throws Exception {
         return mvc.perform(post("/api/inquiries").with(CUSTOMER).contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
-    private ResultActions rate(long id, boolean helpful) throws Exception {
-        return mvc.perform(post("/api/inquiries/{id}/rating", id).with(CUSTOMER)
-                .contentType(MediaType.APPLICATION_JSON).content("{\"helpful\":" + helpful + "}"));
-    }
-
-    // ---- F1 접수 ----
+    // ---- 접수 ----
 
     @Test
-    @DisplayName("접수 → 201, 마스킹된 본문과 AI 분류 결과가 저장되고 NEEDS_REVIEW")
-    void createMasksAndClassifies() throws Exception {
+    @DisplayName("접수 → 201, 마스킹된 본문과 초안이 저장되고 NEEDS_REVIEW")
+    void createMasksAndDrafts() throws Exception {
         postInquiry(body("연락처 010-1234-5678 로 주세요"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.content").value("연락처 [전화번호] 로 주세요"))
@@ -50,17 +52,7 @@ class InquiryApiTest extends InquiryTestBase {
         assertThat(saved.customer).isEqualTo("customer1");
         assertThat(saved.content).doesNotContain("010-1234-5678");
         assertThat(saved.maskedCount).isEqualTo(1);
-        assertThat(saved.aiCategory).isEqualTo(Category.ETC);
-        assertThat(saved.confidence).isEqualTo(0.9);
         assertThat(saved.draft).isNotNull();
-    }
-
-    @Test
-    @DisplayName("확신도 낮음(애매) → NEEDS_MANUAL")
-    void lowConfidenceNeedsManual() throws Exception {
-        postInquiry(body("애매한 문의입니다"))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.status").value("NEEDS_MANUAL"));
     }
 
     @Test
@@ -97,7 +89,7 @@ class InquiryApiTest extends InquiryTestBase {
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
 
         ArgumentCaptor<String> sent = ArgumentCaptor.forClass(String.class);
-        verify(ai).analyze(sent.capture(), any());
+        verify(ai).draft(sent.capture(), any(), any());
         Inquiry saved = repo.findAll().getFirst();
         assertThat(saved.maskedCount).isEqualTo(5);
         assertThat(saved.content).contains("20261126-004821", "1800-5402");
@@ -131,7 +123,27 @@ class InquiryApiTest extends InquiryTestBase {
                 .andExpect(jsonPath("$[0].storeName").value("베타"));
     }
 
-    // ---- F2 고객 ----
+    @Test
+    @DisplayName("F3: 이 상품의 정책 전부와 법령을 LLM에 한 번만 준다 (P7·P8 함께, 다른 모델·공식몰 제외)")
+    void ragEvidence() throws Exception {
+        doReturn(List.of(new Evidence(null, "전자상거래법", "제17조", "7일 이내", "https://law", "법", "2026-11-27"))).when(laws).find(any());
+        postInquiry(body("단순 변심 반품 기한이 며칠인가요?")).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("NEEDS_REVIEW"));
+
+        verify(ai, times(1)).draft(any(), eq("알파 FAN 1"), evidence.capture());
+        assertThat(evidence.getValue()).extracting(Evidence::code).contains("P7", "P8", "NP-RETURN").doesNotContain("AL-PRO-MALL", "AL-PRO-LITE");
+        assertThat(evidence.getValue()).extracting(Evidence::section).contains("제17조");
+    }
+
+    @Test
+    @DisplayName("F3: 벡터 검색이 실패하면 정책만으로 초안을 만든다")
+    void lawSearchFails() throws Exception {
+        doThrow(new IllegalStateException("임베딩 실패")).when(laws).find(any());
+        postInquiry(body("반품 되나요?")).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("NEEDS_REVIEW"));
+        verify(ai).draft(any(), any(), evidence.capture());
+        assertThat(evidence.getValue()).hasSize(8);
+    }
+
+    // ---- 고객 ----
 
     @Test
     @DisplayName("mine → 본인 문의만 최신순")
@@ -154,27 +166,5 @@ class InquiryApiTest extends InquiryTestBase {
         long id = save("customer2", "남의 문의", InquiryStatus.NEEDS_REVIEW, Instant.now()).id;
         mvc.perform(get("/api/inquiries/{id}", id).with(CUSTOMER))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.message").isNotEmpty());
-    }
-
-    @Test
-    @DisplayName("답변 전 평가 → 409")
-    void rateBeforeAnswer() throws Exception {
-        long id = save("customer1", "문의", InquiryStatus.NEEDS_REVIEW, Instant.now()).id;
-        rate(id, true).andExpect(status().isConflict());
-    }
-
-    @Test
-    @DisplayName("답변 후 평가 → 204, helpful 반영")
-    void rateAfterAnswer() throws Exception {
-        long id = save("customer1", "문의", InquiryStatus.ANSWERED, Instant.now()).id;
-        rate(id, false).andExpect(status().isNoContent());
-        assertThat(repo.findById(id).orElseThrow().helpful).isFalse();
-    }
-
-    @Test
-    @DisplayName("남의 문의 평가 → 404")
-    void rateOthers() throws Exception {
-        long id = save("customer2", "문의", InquiryStatus.ANSWERED, Instant.now()).id;
-        rate(id, true).andExpect(status().isNotFound());
     }
 }

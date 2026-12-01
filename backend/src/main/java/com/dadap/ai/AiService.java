@@ -1,9 +1,8 @@
 package com.dadap.ai;
 
-import com.dadap.common.Category;
+import java.util.List;
 
-/** 분류 + RAG 답변 초안. 계약: docs/overview.md §8. 구현은 에이전트 B, 호출은 에이전트 A. */
+/** 근거만 써서 답변 초안을 만든다. LLM은 한 번만 부르고, 실패하면 RuntimeException. */
 public interface AiService {
-    /** @param customerCategory 고객이 고른 유형(없으면 null). 실패 시 RuntimeException. */
-    AiResult analyze(String maskedText, Category customerCategory);
+    AiResult draft(String maskedText, String product, List<Evidence> evidence);
 }

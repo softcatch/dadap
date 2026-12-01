@@ -3,9 +3,9 @@ package com.dadap.inquiry;
 import com.dadap.ai.AiResult;
 import com.dadap.ai.AiService;
 import com.dadap.ai.Citation;
+import com.dadap.ai.EvidenceFinder;
 import com.dadap.ai.Masked;
 import com.dadap.ai.Masker;
-import com.dadap.common.Category;
 import com.dadap.inquiry.InquiryViews.InquiryDetail;
 import com.dadap.inquiry.InquiryViews.InquiryRow;
 import com.dadap.inquiry.InquiryViews.InquiryView;
@@ -29,25 +29,27 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * F1~F3. 트랜잭션을 걸지 않는다 — AI 호출(수 초) 동안 DB 커넥션을 잡지 않으려고 각 save()가 자기 트랜잭션을 쓴다.
+ * 트랜잭션을 걸지 않는다 — AI 호출(수 초) 동안 DB 커넥션을 잡지 않으려고 각 save()가 자기 트랜잭션을 쓴다.
  * ponytail: 같은 문의를 상담원 둘이 동시에 수정하면 나중 저장이 이긴다. 동시 처리가 잦아지면 @Version 낙관적 락
  */
 @Service
 class InquiryService {
     private static final Logger log = LoggerFactory.getLogger(InquiryService.class);
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
-    private static final double MANUAL_THRESHOLD = 0.6;
 
     private final InquiryRepository repo;
     private final ProductRepository products;
     private final Masker masker;
+    private final EvidenceFinder evidence;
     private final AiService ai;
     private final JsonMapper json;
 
-    InquiryService(InquiryRepository repo, ProductRepository products, Masker masker, AiService ai, JsonMapper json) {
+    InquiryService(InquiryRepository repo, ProductRepository products, Masker masker,
+                   EvidenceFinder evidence, AiService ai, JsonMapper json) {
         this.repo = repo;
         this.products = products;
         this.masker = masker;
+        this.evidence = evidence;
         this.ai = ai;
         this.json = json;
     }
@@ -64,7 +66,7 @@ class InquiryService {
         i.storeId = product.store.id;
         i.content = masked.text();
         i.maskedCount = masked.count();
-        analyze(i, null);
+        draft(i);
         return InquiryView.of(repo.save(i));
     }
 
@@ -76,19 +78,11 @@ class InquiryService {
         return InquiryView.of(owned(customer, id));
     }
 
-    void rate(String customer, long id, boolean helpful) {
-        Inquiry i = owned(customer, id);
-        if (i.status != InquiryStatus.ANSWERED) throw conflict("답변이 완료된 문의만 평가할 수 있습니다");
-        i.helpful = helpful;
-        repo.save(i);
-    }
-
     // ---- 상담원 ----
 
-    PageView<InquiryRow> search(String status, Category category, String q, int page, int size) {
+    PageView<InquiryRow> search(String status, String q, int page, int size) {
         String keyword = q == null || q.isBlank() ? null : q.strip();
-        Page<Inquiry> p = repo.search(status, category == null ? null : category.name(),
-                keyword, PageRequest.of(page, size));
+        Page<Inquiry> p = repo.search(status, keyword, PageRequest.of(page, size));
         return new PageView<>(p.getContent().stream().map(InquiryRow::of).toList(), p.getTotalElements(), page, size);
     }
 
@@ -108,18 +102,10 @@ class InquiryService {
         return detail(find(id));
     }
 
-    InquiryDetail changeCategory(long id, Category category) {
-        Inquiry i = find(id);
-        i.finalCategory = category;
-        if (i.status == InquiryStatus.NEEDS_MANUAL) i.status = InquiryStatus.NEEDS_REVIEW;
-        return detail(repo.save(i));
-    }
-
     InquiryDetail redraft(long id) {
         Inquiry i = find(id);
         if (i.status == InquiryStatus.ANSWERED) throw conflict("이미 답변한 문의는 초안을 다시 만들 수 없습니다");
-        // 상담원 확정 유형 > AI 이전 판단 > 고객 선택 순으로 힌트를 준다
-        analyze(i, i.finalCategory != null ? i.finalCategory : i.aiCategory != null ? i.aiCategory : i.category);
+        draft(i);
         return detail(repo.save(i));
     }
 
@@ -135,17 +121,16 @@ class InquiryService {
 
     // ---- 내부 ----
 
-    /** AI 실패는 문의 저장을 막지 않는다 — 수동 분류로 넘긴다. */
-    private void analyze(Inquiry i, Category hint) {
+    /** AI 실패는 문의 저장을 막지 않는다 — 상담원이 직접 쓴다. */
+    private void draft(Inquiry i) {
         try {
-            AiResult r = ai.analyze(i.content, hint);
-            i.aiCategory = r.category();
-            i.confidence = r.confidence();
+            String label = i.product == null ? "상품 미지정" : i.product.store.name + " " + i.product.model;
+            AiResult r = ai.draft(i.content, label, evidence.find(i.product, i.content));
             i.draft = r.draft();
-            i.citations = json.writeValueAsString(r.citations() == null ? List.of() : r.citations());
+            i.citations = json.writeValueAsString(r.citations());
             i.aiModel = r.model();
             i.aiLatencyMs = r.latencyMs();
-            i.status = r.confidence() < MANUAL_THRESHOLD ? InquiryStatus.NEEDS_MANUAL : InquiryStatus.NEEDS_REVIEW;
+            i.status = InquiryStatus.NEEDS_REVIEW;
         } catch (RuntimeException e) {
             // 예외 메시지에는 LLM 요청·응답 본문이 섞일 수 있어 종류만 남긴다
             log.warn("AI 처리 실패 → 직접 작성 대기: {}", e.getClass().getSimpleName());

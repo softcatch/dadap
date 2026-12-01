@@ -10,7 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-/** 고객 문의 API (CUSTOMER, 본인 문의만). 계약: docs/overview.md §6. */
+/** 고객 문의 API (CUSTOMER, 본인 문의만). */
 @RestController
 @RequestMapping("/api/inquiries")
 class InquiryController {
@@ -23,8 +23,6 @@ class InquiryController {
     record CreateRequest(@NotNull(message = "상품을 선택해 주세요") Long productId,
                          @NotBlank(message = "문의 내용을 입력해 주세요")
                          @Size(max = 2000, message = "문의 내용은 2000자 이하로 입력해 주세요") String content) {}
-
-    record RatingRequest(@NotNull(message = "평가 값(helpful)이 필요합니다") Boolean helpful) {}
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -40,11 +38,5 @@ class InquiryController {
     @GetMapping("/{id}")
     InquiryView one(Authentication auth, @PathVariable long id) {
         return service.mineOne(auth.getName(), id);
-    }
-
-    @PostMapping("/{id}/rating")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void rate(Authentication auth, @PathVariable long id, @Valid @RequestBody RatingRequest req) {
-        service.rate(auth.getName(), id, req.helpful());
     }
 }

@@ -60,12 +60,12 @@ class KnowledgeServiceTest {
             """);
 
         assertThat(chunks).extracting(Document::getText).containsExactly(
-            "소개 문단.",
-            "오후 2시 이전 주문은 당일 출고합니다.\n### 예외\n주말은 다음 영업일.");
+            "[운영정책 > 다답몰 운영정책]\n소개 문단.",
+            "[운영정책 > 배송 — 출고 시점]\n오후 2시 이전 주문은 당일 출고합니다.\n### 예외\n주말은 다음 영업일.");
         assertThat(chunks).extracting(d -> d.getMetadata().get("section"))
             .containsExactly("다답몰 운영정책", "배송 — 출고 시점");
         assertThat(chunks.get(1).getMetadata())
-            .containsAllEntriesOf(Map.of("docId", 7, "title", "운영정책"));
+            .containsAllEntriesOf(Map.of("docId", 7, "title", "운영정책", "url", "", "checkedOn", "2026-11-27"));
     }
 
     @Test
@@ -81,7 +81,7 @@ class KnowledgeServiceTest {
         List<Document> chunks = registered("## 긴 섹션\n" + String.join("\n\n", p, p, p, p) + "\n\n## 한 문단\n" + "나".repeat(1000));
 
         assertThat(chunks).extracting(Document::getText)
-            .containsExactly(p + "\n\n" + p, p + "\n\n" + p, "나".repeat(1000));
+            .containsExactly("[운영정책 > 긴 섹션]\n" + p + "\n\n" + p, "[운영정책 > 긴 섹션]\n" + p + "\n\n" + p, "[운영정책 > 한 문단]\n" + "나".repeat(1000));
         assertThat(chunks).extracting(d -> d.getMetadata().get("section"))
             .containsExactly("긴 섹션", "긴 섹션", "한 문단");
     }
