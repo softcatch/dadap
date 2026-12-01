@@ -1,0 +1,11 @@
+global:
+  scrape_interval: 5s
+scrape_configs:
+  - job_name: dadap
+    metrics_path: /actuator/prometheus
+    # 서버를 늘리면(--scale backend=3) Docker DNS가 주소를 여러 개 돌려주고 Prometheus가 자동으로 찾는다
+    dns_sd_configs:
+      - names: [backend]
+        type: A
+        port: 8081
+        refresh_interval: 5s
