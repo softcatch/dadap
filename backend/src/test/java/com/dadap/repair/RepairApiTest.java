@@ -171,4 +171,44 @@ class RepairApiTest extends InquiryTestBase {
         mvc.perform(post("/api/repairs/1/complete").with(CUSTOMER)).andExpect(status().isForbidden());
         complete(99999999L).andExpect(status().isNotFound());
     }
+
+    // ---- F10 입고 ----
+
+    private ResultActions receipt(long partId, String qty, String requestId) throws Exception {
+        return mvc.perform(post("/api/parts/{id}/receipts", partId).with(TECH).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"qty\":" + qty + ",\"requestId\":\"" + requestId + "\"}"));
+    }
+
+    @Test
+    @DisplayName("F10: 입고하면 수량과 이력이 함께 늘고, 완료까지 섞어도 현재고 = 이력 합계")
+    void receiptKeepsLedger() throws Exception {
+        Part p = part(0);
+        long id = repair(p);
+        complete(id).andExpect(status().isConflict());
+        receipt(p.id, "5", "r-1").andExpect(status().isOk()).andExpect(jsonPath("$.qty").value(5));
+        complete(id).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("COMPLETED"));   // 보류였던 수리도 입고 후 완료
+        assertThat(qty(p)).isEqualTo(4).isEqualTo(ledger(p));
+    }
+
+    @Test
+    @DisplayName("F10: 같은 요청 번호를 다시 보내도 한 번만 더한다. 다른 내용이면 409")
+    void receiptIdempotent() throws Exception {
+        Part p = part(1);
+        receipt(p.id, "5", "r-2").andExpect(status().isOk());
+        receipt(p.id, "5", "r-2").andExpect(status().isOk()).andExpect(jsonPath("$.qty").value(6));
+        receipt(p.id, "7", "r-2").andExpect(status().isConflict());
+        assertThat(qty(p)).isEqualTo(6).isEqualTo(ledger(p));
+    }
+
+    @Test
+    @DisplayName("F10: 0·음수·너무 큰 수·빈 요청 번호는 400, 없는 부품 404, 상담원은 403")
+    void receiptRejects() throws Exception {
+        Part p = part(1);
+        for (String q : new String[]{"0", "-3", "10001", "1.5e99"}) receipt(p.id, q, "r").andExpect(status().isBadRequest());
+        receipt(p.id, "1", " ").andExpect(status().isBadRequest());
+        receipt(99999999L, "1", "r").andExpect(status().isNotFound());
+        mvc.perform(post("/api/parts/" + p.id + "/receipts").with(AGENT).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"qty\":1,\"requestId\":\"r\"}")).andExpect(status().isForbidden());
+        assertThat(qty(p)).isEqualTo(1).isEqualTo(ledger(p));
+    }
 }

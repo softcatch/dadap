@@ -1,10 +1,32 @@
 // /admin/repairs — 수리 담당자: 교체 완료와 부품 재고를 한 화면에서.
-import { Alert, App, Button, Popconfirm, Table, Tag } from 'antd'
+import { useState } from 'react'
+import { Alert, App, Button, InputNumber, Popconfirm, Space, Table, Tag } from 'antd'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, REPAIR_LABEL, type Part, type Repair, type RepairStatus } from '../api'
 import { fmt } from './util'
 
+// http로 열면 crypto.randomUUID가 없어 직접 만든다.
+const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
 const COLOR: Record<RepairStatus, string> = { RECEIVED: 'blue', WAITING_PART: 'orange', COMPLETED: 'green' }
+
+/** 요청 번호는 성공할 때까지 유지한다 — 응답을 못 받아 다시 눌러도 두 번 더해지지 않는다. */
+function Receipt({ part, onDone }: { part: Part; onDone: () => void }) {
+  const { message } = App.useApp()
+  const [qty, setQty] = useState<number | null>(null)
+  const [requestId, setRequestId] = useState(newId)
+  const change = (v: number | null) => { setQty(v); setRequestId(newId()) }
+  const receipt = useMutation({
+    mutationFn: (n: number) => api.receipt(part.id, n, requestId),
+    onSuccess: () => { message.success('입고했습니다'); change(null); onDone() },
+    onError: (e: Error) => { message.error(e.message) },
+  })
+  return (
+    <Space.Compact>
+      <InputNumber aria-label={`${part.name} 입고 수량`} min={1} max={10000} precision={0} value={qty} onChange={change} style={{ width: 90 }} />
+      <Button disabled={!qty} loading={receipt.isPending} onClick={() => qty && receipt.mutate(qty)}>입고</Button>
+    </Space.Compact>
+  )
+}
 
 export default function RepairsPage() {
   const qc = useQueryClient()
@@ -41,6 +63,7 @@ export default function RepairsPage() {
         { title: '스토어', dataIndex: 'storeName', width: 140 },
         { title: '부품', dataIndex: 'name' },
         { title: '재고', dataIndex: 'qty', width: 90, render: (v: number) => v === 0 ? <Tag color="red">없음</Tag> : v },
+        { title: '입고', key: 'in', width: 200, render: (_: unknown, p: Part) => <Receipt part={p} onDone={refresh} /> },
       ]} />
     </>
   )

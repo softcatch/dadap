@@ -37,4 +37,24 @@ describe('수리 · 재고', () => {
     expect(await screen.findByText('재고가 없어 완료를 보류했습니다')).toBeTruthy()
     await waitFor(() => expect(api.repairs).toHaveBeenCalledTimes(2))
   })
+
+  it('입고에 실패하면 같은 요청 번호로 다시 보내고, 수량을 바꾸면 새 번호를 쓴다', async () => {
+    const receipt = vi.spyOn(api, 'receipt').mockRejectedValue(new ApiError(500, '서버 오류'))
+    renderAt('/admin/repairs')
+    const input = await screen.findByLabelText('6인용 내솥 (가상) 입고 수량')
+    const button = screen.getAllByRole('button', { name: /입\s*고/ })[1]
+    await userEvent.type(input, '5')
+    await userEvent.click(button)
+    await waitFor(() => expect(receipt).toHaveBeenCalledTimes(1))
+    await userEvent.click(button)
+    await waitFor(() => expect(receipt).toHaveBeenCalledTimes(2))
+    await userEvent.clear(input); await userEvent.type(input, '6')
+    await userEvent.click(button)
+    await waitFor(() => expect(receipt).toHaveBeenCalledTimes(3))
+    const [a, b, c] = receipt.mock.calls
+    expect(a.slice(0, 2)).toEqual([2, 5])
+    expect(b[2]).toBe(a[2])
+    expect(c[1]).toBe(6)
+    expect(c[2]).not.toBe(a[2])
+  })
 })

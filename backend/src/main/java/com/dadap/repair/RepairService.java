@@ -61,6 +61,21 @@ public class RepairService {
         return RepairView.of(r);
     }
 
+    /** 같은 requestId를 다시 보내면 더하지 않고 현재 재고를 돌려준다. 동시에 두 번 오면 UNIQUE가 막는다(→ 409). */
+    @Transactional
+    public PartView receipt(long partId, int qty, String requestId, String actor) {
+        Part p = parts.findById(partId).orElseThrow(() -> error(HttpStatus.NOT_FOUND, "부품을 찾을 수 없습니다"));
+        var before = movements.findByRequestId(requestId);
+        if (before.isPresent()) {
+            if (before.get().part.id.equals(partId) && before.get().delta == qty) return PartView.of(p);
+            throw error(HttpStatus.CONFLICT, "다른 입고에 쓴 요청 번호입니다");
+        }
+        // ponytail: 동시 입고·완료는 U1에서 조건부 UPDATE로 바꾼다
+        p.qty += qty;
+        movements.save(StockMovement.of(p, qty, null, requestId, actor));
+        return PartView.of(p);
+    }
+
     @Transactional(readOnly = true)
     public List<RepairView> list() {
         return repairs.findAllByOrderByCreatedAtAsc().stream().map(RepairView::of).toList();

@@ -88,6 +88,8 @@ export const api = {
   parts: () => FIXTURES ? fake(fx.parts) : http<Part[]>('/api/parts'),
   repairs: () => FIXTURES ? fake(fx.repairs) : http<Repair[]>('/api/repairs'),
   completeRepair: (id: number) => FIXTURES ? fake(fx.repairs[0]) : http<Repair>(`/api/repairs/${id}/complete`, { method: 'POST' }),
+  receipt: (partId: number, qty: number, requestId: string) =>
+    FIXTURES ? fake(fx.parts[0]) : http<Part>(`/api/parts/${partId}/receipts`, json('POST', { qty, requestId })),
   receiveRepair: (id: number, partId: number) => FIXTURES ? fake(fx.repairs[0]) : http<Repair>(`/api/admin/inquiries/${id}/repair`, json('POST', { partId })),
 
   knowledge: () => FIXTURES ? fake(fx.docs) : http<KnowledgeDoc[]>('/api/admin/knowledge'),
