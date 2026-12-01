@@ -15,7 +15,8 @@ export type InquiryRow = {
   id: number; storeName: string | null; model: string | null; status: Status
   contentPreview: string; assignee: string | null; createdAt: string
 }
-export type Citation = { no: number; code: string | null; title: string; section: string | null; snippet: string }
+export type Citation = { no: number; code: string | null; title: string; section: string | null; snippet: string
+  url: string | null; screen: string | null; checkedOn: string | null }
 export type InquiryDetail = Inquiry & {
   askItems: string | null; customer: string; maskedCount: number
   draft: string | null; citations: Citation[]; aiModel: string | null; aiLatencyMs: number | null; answeredBy: string | null

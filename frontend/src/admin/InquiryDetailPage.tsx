@@ -79,6 +79,12 @@ function Detail({ id }: { id: number }) {
               <div className="adm-src" key={c.no}>
                 <b>[{c.no}]</b>{c.title}{c.section && ` › ${c.section}`}
                 <div className="adm-muted" style={{ marginTop: 4 }}>{c.snippet}</div>
+                {/* 옛 문의의 근거에는 출처가 없다. 주소는 http(s)만 링크로 연다. */}
+                {c.url && /^https?:\/\//.test(c.url) && (
+                  <div style={{ marginTop: 4, fontSize: 12 }}>
+                    <a href={c.url} target="_blank" rel="noreferrer">{c.screen ?? '출처'}</a> <span className="adm-muted">· 확인일 {c.checkedOn ?? '—'}</span>
+                  </div>
+                )}
               </div>
             ))}
             <div style={{ marginTop: 20, display: 'flex', justifyContent: 'flex-end' }}>

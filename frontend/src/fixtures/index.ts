@@ -38,8 +38,10 @@ export const detail: InquiryDetail = {
   askItems: '날개 파손·반품 기한', customer: 'customer1', maskedCount: 1, aiModel: 'gpt-6-luna', aiLatencyMs: 1800,
   draft: "안녕하세요, 고객님. 택과 포장이 그대로라면 수령 후 7일 이내 반품이 가능합니다[1]. 단순 변심 반품은 왕복 배송비 6,000원이 환불 금액에서 차감됩니다[2]. 마이페이지 > 주문내역에서 '반품 신청'을 눌러 주세요.",
   citations: [
-    { no: 1, code: 'P7', title: '상품별 정책', section: null, snippet: '단순 변심은 상품 수령 후 7일 이내에 요청할 수 있다' },
-    { no: 2, code: null, title: '전자상거래법', section: '제17조(청약철회등)', snippet: '재화등을 공급받은 날부터 7일 이내 청약철회 가능' },
+    { no: 1, code: 'P7', title: '상품별 정책', section: null, snippet: '단순 변심은 상품 수령 후 7일 이내에 요청할 수 있다',
+      url: 'https://brand.naver.com/lumena/products/8472530106', screen: '반품/교환안내', checkedOn: '2026-12-01' },
+    { no: 2, code: null, title: '전자상거래법', section: '제17조(청약철회등)', snippet: '재화등을 공급받은 날부터 7일 이내 청약철회 가능',
+      url: 'https://www.law.go.kr', screen: '전자상거래법', checkedOn: '2026-11-27' },
   ],
 }
 

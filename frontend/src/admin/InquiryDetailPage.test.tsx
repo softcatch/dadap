@@ -21,6 +21,19 @@ describe('문의 상세', () => {
     expect(await screen.findByText('AI 초안이 없습니다. 직접 작성하거나 다시 생성하세요.')).toBeTruthy()
   })
 
+  it('근거마다 출처 화면 링크와 확인일을 보여 준다', async () => {
+    open({})
+    const link = await screen.findByRole('link', { name: '반품/교환안내' })
+    expect(link.getAttribute('href')).toBe('https://brand.naver.com/lumena/products/8472530106')
+    expect(screen.getByText('· 확인일 2026-12-01')).toBeTruthy()
+  })
+
+  it('출처가 없는 옛 근거도 화면이 깨지지 않는다', async () => {
+    open({ citations: [{ no: 1, code: null, title: '옛 문서', section: '옛 절', snippet: '내용', url: null, screen: null, checkedOn: null }] })
+    expect(await screen.findByText(/옛 문서/)).toBeTruthy()
+    expect(screen.queryByText(/확인일/)).toBeNull()
+  })
+
   it('발송하면 인용 번호 [1]·[12]를 뺀 본문으로 answer를 호출한다', async () => {
     const answer = vi.spyOn(api, 'answer').mockResolvedValue({ ...detail, status: 'ANSWERED' })
     open({ draft: '7일 이내 가능합니다[1]. 배송비는 6,000원입니다[12].' })

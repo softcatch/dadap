@@ -140,7 +140,10 @@ class AdminInquiryApiTest extends InquiryTestBase {
                 .andExpect(jsonPath("$.customer").value("customer1"))
                 .andExpect(jsonPath("$.citations.length()").value(1))
                 .andExpect(jsonPath("$.citations[0].no").value(1))
-                .andExpect(jsonPath("$.citations[0].title").value("부품 호환"));
+                .andExpect(jsonPath("$.citations[0].code").value("AL-FAN1-POT"))
+                .andExpect(jsonPath("$.citations[0].url").value("https://alpha.example/fan1"))
+                .andExpect(jsonPath("$.citations[0].screen").value("알파 상품 상세"))
+                .andExpect(jsonPath("$.citations[0].checkedOn").value("2026-12-01"));
     }
 
     // ---- 다시 생성 ----

@@ -26,6 +26,8 @@ class OpenAiServiceTest {
         assertThat(d.citations()).singleElement().satisfies(c -> {
             assertThat(c.no()).isEqualTo(1);
             assertThat(c.code()).isEqualTo("P7");
+            assertThat(c.url()).isEqualTo("https://x");
+            assertThat(c.checkedOn()).isEqualTo("2026-12-01");
             assertThat(c.title()).isEqualTo("운영정책");
             assertThat(c.section()).isEqualTo("반품 기간");
             assertThat(c.snippet()).isEqualTo("수령 후 7일 이내 반품할 수 있습니다.");
