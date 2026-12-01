@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.dadap.common.Category;
+import com.dadap.store.Product;
 import java.time.Instant;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -30,17 +31,16 @@ class InquiryApiTest extends InquiryTestBase {
     @Test
     @DisplayName("접수 → 201, 마스킹된 본문과 AI 분류 결과가 저장되고 NEEDS_REVIEW")
     void createMasksAndClassifies() throws Exception {
-        postInquiry("{\"category\":\"DELIVERY\",\"orderNo\":\" 20261126-004821 \",\"content\":\"연락처 010-1234-5678 로 주세요\"}")
+        postInquiry(body("연락처 010-1234-5678 로 주세요"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.content").value("연락처 [전화번호] 로 주세요"))
-                .andExpect(jsonPath("$.orderNo").value("20261126-004821"))
                 .andExpect(jsonPath("$.status").value("NEEDS_REVIEW"));
 
         Inquiry saved = repo.findAll().getFirst();
         assertThat(saved.customer).isEqualTo("customer1");
         assertThat(saved.content).doesNotContain("010-1234-5678");
         assertThat(saved.maskedCount).isEqualTo(1);
-        assertThat(saved.aiCategory).isEqualTo(Category.DELIVERY);
+        assertThat(saved.aiCategory).isEqualTo(Category.ETC);
         assertThat(saved.confidence).isEqualTo(0.9);
         assertThat(saved.draft).isNotNull();
     }
@@ -48,7 +48,7 @@ class InquiryApiTest extends InquiryTestBase {
     @Test
     @DisplayName("확신도 낮음(애매) → NEEDS_MANUAL")
     void lowConfidenceNeedsManual() throws Exception {
-        postInquiry("{\"content\":\"애매한 문의입니다\"}")
+        postInquiry(body("애매한 문의입니다"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("NEEDS_MANUAL"));
     }
@@ -56,7 +56,7 @@ class InquiryApiTest extends InquiryTestBase {
     @Test
     @DisplayName("AI 실패(FAIL) → 201, 문의는 저장되고 NEEDS_MANUAL·draft null")
     void aiFailureStillSaves() throws Exception {
-        postInquiry("{\"content\":\"FAIL 나는 문의\"}")
+        postInquiry(body("FAIL 나는 문의"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("NEEDS_MANUAL"));
 
@@ -68,29 +68,41 @@ class InquiryApiTest extends InquiryTestBase {
     @Test
     @DisplayName("빈 content → 400 {message}")
     void blankContent() throws Exception {
-        postInquiry("{\"content\":\"  \"}").andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").isNotEmpty());
+        postInquiry(body("  ")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").isNotEmpty());
     }
 
     @Test
     @DisplayName("content 2001자 → 400 {message}")
     void contentTooLong() throws Exception {
-        postInquiry("{\"content\":\"" + "가".repeat(2001) + "\"}")
+        postInquiry(body("가".repeat(2001)))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").isNotEmpty());
     }
 
     @Test
-    @DisplayName("orderNo 31자 → 400 {message}")
-    void orderNoTooLong() throws Exception {
-        postInquiry("{\"orderNo\":\"" + "1".repeat(31) + "\",\"content\":\"배송 문의\"}")
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").isNotEmpty());
+    @DisplayName("F1: productId만 보내면 스토어·모델을 서버가 채운다 (요청의 스토어 값은 무시)")
+    void serverFillsStoreAndModel() throws Exception {
+        Product p = product("FAN 1");
+        postInquiry("{\"productId\":" + p.id + ",\"storeId\":999,\"model\":\"다른 모델\",\"content\":\"날개가 부러졌어요\"}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.storeName").value("알파"))
+                .andExpect(jsonPath("$.model").value("FAN 1"));
+        assertThat(repo.findAll().getFirst().storeId).isEqualTo(p.store.id);
     }
 
     @Test
-    @DisplayName("없는 category 값 → 400 {message}")
-    void unknownCategory() throws Exception {
-        postInquiry("{\"category\":\"NOPE\",\"content\":\"배송 문의\"}")
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").isNotEmpty());
+    @DisplayName("F1: productId 없음·없는 상품 → 400, 저장 안 함")
+    void badProduct() throws Exception {
+        postInquiry("{\"content\":\"문의\"}").andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("상품을 선택해 주세요"));
+        postInquiry("{\"productId\":999999,\"content\":\"문의\"}").andExpect(status().isBadRequest());
         assertThat(repo.count()).isZero();
+    }
+
+    @Test
+    @DisplayName("F1: 상품 목록은 스토어 문서에서 온다")
+    void productList() throws Exception {
+        mvc.perform(get("/api/products").with(CUSTOMER)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(4))
+                .andExpect(jsonPath("$[0].storeName").value("베타"));
     }
 
     // ---- F2 고객 ----

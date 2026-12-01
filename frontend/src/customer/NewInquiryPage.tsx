@@ -1,42 +1,33 @@
-// ① /inquiries/new — 문의 작성. AI 처리가 요청 안에서 동기로 몇 초 걸린다(overview §3).
+// /inquiries/new?productId= — 상품 화면에서 시작하는 문의. 스토어·모델은 서버가 채운다.
 import { useState, type FormEvent } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from 'react-router-dom'
-import { api, CATEGORY_LABEL, type Category } from '../api'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { api } from '../api'
 import CustomerShell from './CustomerShell'
 
 const MAX = 2000
 
-function NewInquiryForm() {
-  const [category, setCategory] = useState<Category>()
-  const [orderNo, setOrderNo] = useState('')
+function NewInquiryForm({ productId }: { productId: number }) {
   const [content, setContent] = useState('')
   const qc = useQueryClient()
   const navigate = useNavigate()
+  const products = useQuery({ queryKey: ['products'], queryFn: api.products })
+  const product = products.data?.find(p => p.id === productId)
   const create = useMutation({
-    mutationFn: () => api.createInquiry({ category, orderNo: orderNo.trim() || undefined, content: content.trim() }),
+    mutationFn: () => api.createInquiry({ productId, content: content.trim() }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['myInquiries'] }); navigate('/inquiries') },
   })
   const submit = (e: FormEvent) => { e.preventDefault(); if (content.trim()) create.mutate() }
+  if (products.isError) return <p className="error" role="alert">{products.error.message}</p>
+  if (products.isPending) return <p className="muted">불러오는 중…</p>
+  if (!product) return <Navigate to="/products" replace />
 
   return (
     <>
       <h1>무엇을 도와드릴까요?</h1>
       <p className="muted" style={{ margin: '8px 0 24px' }}>상담원이 확인 후 답변해요</p>
       <form className="card" onSubmit={submit}>
-        <fieldset className="field">
-          <legend>문의 유형 <span className="hint">(모르면 비워두세요. 자동으로 분류해요)</span></legend>
-          <div className="chips">
-            {(Object.keys(CATEGORY_LABEL) as Category[]).map(c => (
-              <button key={c} type="button" className="chip" aria-pressed={category === c}
-                onClick={() => setCategory(category === c ? undefined : c)}>{CATEGORY_LABEL[c]}</button>
-            ))}
-          </div>
-        </fieldset>
-        <div className="field">
-          <label htmlFor="orderNo">주문번호 <span className="hint">(선택)</span></label>
-          <input id="orderNo" maxLength={30} placeholder="예: 20261126-000123" value={orderNo} onChange={e => setOrderNo(e.target.value)} />
-        </div>
+        <p className="field"><span className="muted">{product.storeName}</span> <b>{product.model}</b> <span className="muted">{product.kind}</span></p>
         <div className="field">
           <label htmlFor="content">문의 내용</label>
           <textarea id="content" required maxLength={MAX} aria-describedby="content-hint" value={content} onChange={e => setContent(e.target.value)} />
@@ -55,5 +46,7 @@ function NewInquiryForm() {
 }
 
 export default function NewInquiryPage() {
-  return <CustomerShell><NewInquiryForm /></CustomerShell>
+  const [sp] = useSearchParams()
+  const id = Number(sp.get('productId'))
+  return <CustomerShell>{id > 0 ? <NewInquiryForm key={id} productId={id} /> : <Navigate to="/products" replace />}</CustomerShell>
 }

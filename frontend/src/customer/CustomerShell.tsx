@@ -27,7 +27,7 @@ export default function CustomerShell({ children }: { children: ReactNode }) {
         <Logo />
         <nav aria-label="고객 메뉴">
           <NavLink to="/inquiries" end>내 문의 내역</NavLink>
-          <NavLink to="/inquiries/new">새 문의</NavLink>
+          <NavLink to="/products">새 문의</NavLink>
           <button type="button" className="link-btn" onClick={logout}>로그아웃</button>
         </nav>
       </header>

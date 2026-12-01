@@ -1,7 +1,7 @@
 // ② /inquiries — 내 문의. 미완료가 있으면 30초 폴링(overview §5 F2).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { api, CATEGORY_LABEL, customerStatusLabel, type Inquiry } from '../api'
+import { api, customerStatusLabel, type Inquiry } from '../api'
 import CustomerShell from './CustomerShell'
 import { pollInterval } from './poll'
 
@@ -48,13 +48,13 @@ function InquiryList() {
       <h1 style={{ marginBottom: 16 }}>내 문의 내역</h1>
       <div className="card">
         {list.data.length === 0 ? (
-          <p className="muted">아직 남긴 문의가 없어요. <Link to="/inquiries/new" style={{ color: 'var(--blue)' }}>새 문의 남기기</Link></p>
+          <p className="muted">아직 남긴 문의가 없어요. <Link to="/products" style={{ color: 'var(--blue)' }}>새 문의 남기기</Link></p>
         ) : list.data.map(q => (
           <article key={q.id} className="list-item">
             <div className="row between">
               <div className="row">
                 <span className={`badge ${q.status === 'ANSWERED' ? 'b-green' : 'b-blue'}`}>{customerStatusLabel(q.status)}</span>
-                {q.category && <span className="muted">{CATEGORY_LABEL[q.category]}</span>}
+                {q.model && <span className="muted">{q.storeName} · {q.model}</span>}
               </div>
               <time className="muted" dateTime={q.createdAt}>{formatDate(q.createdAt)}</time>
             </div>

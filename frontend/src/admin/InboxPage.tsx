@@ -11,6 +11,7 @@ const STATUS_OPTIONS = [{ value: 'OPEN', label: '미처리' }, { value: 'ALL', l
 const columns = [
   { title: '접수', dataIndex: 'createdAt', width: 120, render: (v: string) => <span className="adm-muted">{fmt(v)}</span> },
   { title: '상태', dataIndex: 'status', width: 130, render: (v: Status) => <StatusTag s={v} /> },
+  { title: '스토어 · 모델', key: 'product', width: 190, ellipsis: true, render: (_: unknown, r: InquiryRow) => r.model ? `${r.storeName} · ${r.model}` : <span className="adm-muted">—</span> },
   // 상담원이 확정한 유형이 있으면 그걸 보여 준다
   { title: '유형', key: 'category', width: 120, render: (_: unknown, r: InquiryRow) => (
     <><CategoryTag c={r.finalCategory ?? r.aiCategory} />{r.finalCategory && <span className="adm-muted" style={{ fontSize: 12 }}>✓확정</span>}</>
@@ -66,7 +67,7 @@ export default function InboxPage() {
       {list.error && <Alert type="error" title={list.error.message} style={{ marginBottom: 12 }} />}
       <Table<InquiryRow>
         rowKey="id" columns={columns} dataSource={list.data?.content} loading={list.isPending}
-        scroll={{ x: 760 }} onRow={r => ({ onClick: () => navigate(`/admin/inquiries/${r.id}`, { state: { from: search } }), style: { cursor: 'pointer' } })}
+        scroll={{ x: 950 }} onRow={r => ({ onClick: () => navigate(`/admin/inquiries/${r.id}`, { state: { from: search } }), style: { cursor: 'pointer' } })}
         pagination={{
           current: page + 1, pageSize: PAGE_SIZE, total: list.data?.totalElements, showSizeChanger: false,
           onChange: p => set('page', p > 1 ? String(p - 1) : undefined),

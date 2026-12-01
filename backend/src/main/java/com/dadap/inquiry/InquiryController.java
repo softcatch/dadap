@@ -1,6 +1,5 @@
 package com.dadap.inquiry;
 
-import com.dadap.common.Category;
 import com.dadap.inquiry.InquiryViews.InquiryView;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -21,8 +20,7 @@ class InquiryController {
         this.service = service;
     }
 
-    record CreateRequest(Category category,
-                         @Size(max = 30, message = "주문번호는 30자 이하로 입력해 주세요") String orderNo,
+    record CreateRequest(@NotNull(message = "상품을 선택해 주세요") Long productId,
                          @NotBlank(message = "문의 내용을 입력해 주세요")
                          @Size(max = 2000, message = "문의 내용은 2000자 이하로 입력해 주세요") String content) {}
 
@@ -31,7 +29,7 @@ class InquiryController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     InquiryView create(Authentication auth, @Valid @RequestBody CreateRequest req) {
-        return service.create(auth.getName(), req.category(), req.orderNo(), req.content());
+        return service.create(auth.getName(), req.productId(), req.content());
     }
 
     @GetMapping("/mine")

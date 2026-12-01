@@ -4,6 +4,8 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.dadap.store.Product;
+import com.dadap.store.ProductRepository;
 import com.dadap.support.IntegrationTest;
 import com.jayway.jsonpath.JsonPath;
 import java.time.Instant;
@@ -18,10 +20,20 @@ abstract class InquiryTestBase extends IntegrationTest {
     static final RequestPostProcessor AGENT = user("agent1").roles("AGENT");
 
     @Autowired InquiryRepository repo;
+    @Autowired ProductRepository products;
 
     @BeforeEach
     void clean() {
         repo.deleteAll();
+    }
+
+    /** src/test/resources/knowledge/stores의 상품. */
+    Product product(String model) {
+        return products.findAll().stream().filter(p -> p.model.equals(model)).findFirst().orElseThrow();
+    }
+
+    String body(String content) {
+        return "{\"productId\":" + product("FAN 1").id + ",\"content\":\"" + content + "\"}";
     }
 
     /** 다른 사용자 문의·시각 지정이 필요한 경우 리포지토리로 직접 저장. */

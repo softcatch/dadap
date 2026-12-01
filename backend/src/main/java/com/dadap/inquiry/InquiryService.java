@@ -11,6 +11,8 @@ import com.dadap.inquiry.InquiryViews.InquiryRow;
 import com.dadap.inquiry.InquiryViews.InquiryView;
 import com.dadap.inquiry.InquiryViews.PageView;
 import com.dadap.inquiry.InquiryViews.Stats;
+import com.dadap.store.Product;
+import com.dadap.store.ProductRepository;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -37,12 +39,14 @@ class InquiryService {
     private static final double MANUAL_THRESHOLD = 0.6;
 
     private final InquiryRepository repo;
+    private final ProductRepository products;
     private final Masker masker;
     private final AiService ai;
     private final JsonMapper json;
 
-    InquiryService(InquiryRepository repo, Masker masker, AiService ai, JsonMapper json) {
+    InquiryService(InquiryRepository repo, ProductRepository products, Masker masker, AiService ai, JsonMapper json) {
         this.repo = repo;
+        this.products = products;
         this.masker = masker;
         this.ai = ai;
         this.json = json;
@@ -50,15 +54,17 @@ class InquiryService {
 
     // ---- 고객 ----
 
-    InquiryView create(String customer, Category category, String orderNo, String content) {
+    InquiryView create(String customer, long productId, String content) {
+        Product product = products.findById(productId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "없는 상품입니다"));
         Masked masked = masker.mask(content);
         Inquiry i = new Inquiry();
         i.customer = customer;
-        i.category = category;
-        i.orderNo = orderNo == null || orderNo.isBlank() ? null : orderNo.strip();
+        i.product = product;
+        i.storeId = product.store.id;
         i.content = masked.text();
         i.maskedCount = masked.count();
-        analyze(i, category);
+        analyze(i, null);
         return InquiryView.of(repo.save(i));
     }
 

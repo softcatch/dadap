@@ -6,17 +6,18 @@ export type Category = 'DELIVERY' | 'RETURN' | 'PAYMENT' | 'PRODUCT' | 'ACCOUNT'
 export type Status = 'NEEDS_REVIEW' | 'NEEDS_MANUAL' | 'ANSWERED'
 export type Role = 'CUSTOMER' | 'AGENT' | 'ADMIN'
 export type Me = { username: string; role: Role }
+export type Product = { id: number; storeId: number; storeName: string; model: string; kind: string | null }
 export type Inquiry = {
-  id: number; category: Category | null; orderNo: string | null; content: string
+  id: number; storeName: string | null; model: string | null; category: Category | null; orderNo: string | null; content: string
   status: Status; answer: string | null; answeredAt: string | null; helpful: boolean | null; createdAt: string
 }
 export type InquiryRow = {
-  id: number; status: Status; aiCategory: Category | null; finalCategory: Category | null; confidence: number | null
+  id: number; storeName: string | null; model: string | null; status: Status; aiCategory: Category | null; finalCategory: Category | null; confidence: number | null
   contentPreview: string; assignee: string | null; createdAt: string
 }
 export type Citation = { no: number; docId: number; title: string; section: string; snippet: string; score: number }
 export type InquiryDetail = Inquiry & {
-  customer: string; aiCategory: Category | null; finalCategory: Category | null; confidence: number | null; maskedCount: number
+  askItems: string | null; customer: string; aiCategory: Category | null; finalCategory: Category | null; confidence: number | null; maskedCount: number
   draft: string | null; citations: Citation[]; aiModel: string | null; aiLatencyMs: number | null; answeredBy: string | null
 }
 export type Stats = { receivedToday: number; open: number; answeredToday: number; avgFirstResponseMinutes: number | null }
@@ -57,7 +58,8 @@ export const api = {
   logout: () => FIXTURES ? fake(undefined) : http<void>('/api/logout', { method: 'POST' }),
   me: () => FIXTURES ? fake(fx.me(localStorage.getItem('fx-user') ?? 'customer1')) : http<Me>('/api/me'),
 
-  createInquiry: (b: { category?: Category; orderNo?: string; content: string }) =>
+  products: () => FIXTURES ? fake(fx.products) : http<Product[]>('/api/products'),
+  createInquiry: (b: { productId: number; content: string }) =>
     FIXTURES ? fake(fx.inquiries[0]) : http<Inquiry>('/api/inquiries', json('POST', b)),
   myInquiries: () => FIXTURES ? fake(fx.inquiries) : http<Inquiry[]>('/api/inquiries/mine'),
   myInquiry: (id: number) => FIXTURES ? fake(fx.inquiries.find(i => i.id === id)!) : http<Inquiry>(`/api/inquiries/${id}`),

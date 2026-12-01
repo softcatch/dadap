@@ -16,7 +16,7 @@ import org.testcontainers.oracle.OracleContainer;
  * AI는 fake-ai 프로필, 마스킹만 실제 RegexMasker로 바꿔 끼운다(가짜 마스커는 아무것도 가리지 않음).
  * OpenAI 키는 강제로 "missing" — 지식창고 시드가 실제 임베딩을 부르지 않게 한다.
  */
-@SpringBootTest(properties = "spring.ai.openai.api-key=missing")
+@SpringBootTest(properties = {"spring.ai.openai.api-key=missing", "dadap.knowledge-seed-dir=src/test/resources/knowledge"})
 @AutoConfigureMockMvc
 @ActiveProfiles("fake-ai")
 public abstract class IntegrationTest {

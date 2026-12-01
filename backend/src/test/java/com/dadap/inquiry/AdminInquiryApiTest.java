@@ -165,7 +165,7 @@ class AdminInquiryApiTest extends InquiryTestBase {
     @Test
     @DisplayName("상세: citations 배열")
     void detailHasCitations() throws Exception {
-        long id = create("{\"content\":\"배송 문의\"}");
+        long id = create(body("배송 문의"));
         mvc.perform(get("/api/admin/inquiries/{id}", id).with(AGENT))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.customer").value("customer1"))
@@ -177,7 +177,7 @@ class AdminInquiryApiTest extends InquiryTestBase {
     @Test
     @DisplayName("PATCH category → NEEDS_MANUAL이 NEEDS_REVIEW로")
     void changeCategoryPromotesManual() throws Exception {
-        long id = create("{\"content\":\"애매한 문의\"}");
+        long id = create(body("애매한 문의"));
         mvc.perform(patch("/api/admin/inquiries/{id}", id).with(AGENT)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"category\":\"PAYMENT\"}"))
                 .andExpect(status().isOk())
@@ -189,7 +189,7 @@ class AdminInquiryApiTest extends InquiryTestBase {
     @Test
     @DisplayName("PATCH category 후 redraft → 상담원 확정 유형 유지")
     void redraftKeepsFinalCategory() throws Exception {
-        long id = create("{\"content\":\"배송 문의\"}");
+        long id = create(body("배송 문의"));
         mvc.perform(patch("/api/admin/inquiries/{id}", id).with(AGENT)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"category\":\"PAYMENT\"}"));
         mvc.perform(post("/api/admin/inquiries/{id}/redraft", id).with(AGENT))
@@ -224,7 +224,7 @@ class AdminInquiryApiTest extends InquiryTestBase {
     @Test
     @DisplayName("answer → ANSWERED · answeredBy · answeredAt")
     void answerMarksAnswered() throws Exception {
-        long id = create("{\"content\":\"배송 문의\"}");
+        long id = create(body("배송 문의"));
         answer(id, "내일 도착합니다")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ANSWERED"))
@@ -236,7 +236,7 @@ class AdminInquiryApiTest extends InquiryTestBase {
     @Test
     @DisplayName("두 번째 answer → 409")
     void answerTwice() throws Exception {
-        long id = create("{\"content\":\"배송 문의\"}");
+        long id = create(body("배송 문의"));
         answer(id, "첫 답변").andExpect(status().isOk());
         answer(id, "두 번째").andExpect(status().isConflict());
     }
@@ -244,7 +244,7 @@ class AdminInquiryApiTest extends InquiryTestBase {
     @Test
     @DisplayName("빈 answer → 400 {message}")
     void blankAnswer() throws Exception {
-        long id = create("{\"content\":\"배송 문의\"}");
+        long id = create(body("배송 문의"));
         answer(id, " ").andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").isNotEmpty());
     }
 }

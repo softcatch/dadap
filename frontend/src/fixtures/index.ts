@@ -1,27 +1,33 @@
 // 서버 없이 화면을 만들 때 쓰는 예시 데이터. 시안(design/mockup.html)의 내용과 같다. 모든 데이터는 가상.
-import type { Inquiry, InquiryDetail, KnowledgeDoc, Me, Page, InquiryRow, Stats } from '../api'
+import type { Inquiry, InquiryDetail, KnowledgeDoc, Me, Page, InquiryRow, Product, Stats } from '../api'
 
 export const me = (username: string): Me =>
   ({ username, role: username.startsWith('admin') ? 'ADMIN' : username.startsWith('agent') ? 'AGENT' : 'CUSTOMER' })
 
+export const products: Product[] = [
+  { id: 1, storeId: 1, storeName: '루메나', model: 'FAN STAND 3Z', kind: '탁상용 무선 선풍기' },
+  { id: 2, storeId: 1, storeName: '루메나', model: 'FAN STAND 4', kind: '탁상용 무선 선풍기' },
+  { id: 3, storeId: 2, storeName: '쿠쿠전자', model: 'CRP-JHP0610FG', kind: '6인용 IH 밥솥' },
+]
+
 export const inquiries: Inquiry[] = [
-  { id: 101, category: 'RETURN', orderNo: '20261126-004821', status: 'ANSWERED', helpful: null,
+  { id: 101, storeName: '루메나', model: 'FAN STAND 3Z', category: 'RETURN', orderNo: '20261126-004821', status: 'ANSWERED', helpful: null,
     content: '지난주에 받은 니트가 사이즈가 안 맞아서 반품하고 싶어요. 택은 안 뗐고 포장도 그대로입니다. 반품 배송비는 얼마인가요? 연락은 [전화번호]로 주세요.',
     answer: "안녕하세요, 고객님. 택과 포장이 그대로라면 수령 후 7일 이내 반품이 가능합니다. 단순 변심 반품은 왕복 배송비 6,000원이 환불 금액에서 차감됩니다. 마이페이지 > 주문내역에서 '반품 신청'을 눌러 주세요.",
     answeredAt: '2026-11-26T05:20:00Z', createdAt: '2026-11-26T05:02:00Z' },
-  { id: 102, category: 'DELIVERY', orderNo: null, status: 'NEEDS_REVIEW', helpful: null, answer: null, answeredAt: null,
+  { id: 102, storeName: '루메나', model: 'FAN STAND 3Z', category: 'DELIVERY', orderNo: null, status: 'NEEDS_REVIEW', helpful: null, answer: null, answeredAt: null,
     content: '출고됐다는데 송장 조회가 안 돼요', createdAt: '2026-11-26T06:40:00Z' },
-  { id: 103, category: null, orderNo: null, status: 'ANSWERED', helpful: true, answeredAt: '2026-11-20T01:00:00Z',
+  { id: 103, storeName: '루메나', model: 'FAN STAND 3Z', category: null, orderNo: null, status: 'ANSWERED', helpful: true, answeredAt: '2026-11-20T01:00:00Z',
     content: '카드 할부가 적용됐는지 궁금해요', answer: '네, 3개월 무이자 할부로 결제되었습니다.', createdAt: '2026-11-20T00:13:00Z' },
 ]
 
 export const rowsPage: Page<InquiryRow> = {
   page: 0, size: 20, totalElements: 5, content: [
-    { id: 101, status: 'NEEDS_REVIEW', aiCategory: 'RETURN', finalCategory: null, confidence: 0.94, contentPreview: '니트 사이즈가 안 맞아 반품하고 싶어요', assignee: null, createdAt: '2026-11-26T05:02:00Z' },
-    { id: 102, status: 'NEEDS_REVIEW', aiCategory: 'DELIVERY', finalCategory: null, confidence: 0.88, contentPreview: '출고됐다는데 송장 조회가 안 돼요', assignee: 'agent1', createdAt: '2026-11-26T04:57:00Z' },
-    { id: 104, status: 'NEEDS_MANUAL', aiCategory: 'ETC', finalCategory: 'ACCOUNT', confidence: 0.42, contentPreview: '지난번에 말씀드린 건 어떻게 됐나요?', assignee: null, createdAt: '2026-11-26T04:41:00Z' },
-    { id: 105, status: 'NEEDS_MANUAL', aiCategory: null, finalCategory: null, confidence: null, contentPreview: '쿠폰이 적용이 안 됩니다', assignee: null, createdAt: '2026-11-26T04:30:00Z' },
-    { id: 103, status: 'ANSWERED', aiCategory: 'PAYMENT', finalCategory: null, confidence: 0.97, contentPreview: '카드 할부가 적용됐는지 궁금해요', assignee: 'agent1', createdAt: '2026-11-26T04:12:00Z' },
+    { id: 101, storeName: '루메나', model: 'FAN STAND 3Z', status: 'NEEDS_REVIEW', aiCategory: 'RETURN', finalCategory: null, confidence: 0.94, contentPreview: '니트 사이즈가 안 맞아 반품하고 싶어요', assignee: null, createdAt: '2026-11-26T05:02:00Z' },
+    { id: 102, storeName: '루메나', model: 'FAN STAND 3Z', status: 'NEEDS_REVIEW', aiCategory: 'DELIVERY', finalCategory: null, confidence: 0.88, contentPreview: '출고됐다는데 송장 조회가 안 돼요', assignee: 'agent1', createdAt: '2026-11-26T04:57:00Z' },
+    { id: 104, storeName: '루메나', model: 'FAN STAND 3Z', status: 'NEEDS_MANUAL', aiCategory: 'ETC', finalCategory: 'ACCOUNT', confidence: 0.42, contentPreview: '지난번에 말씀드린 건 어떻게 됐나요?', assignee: null, createdAt: '2026-11-26T04:41:00Z' },
+    { id: 105, storeName: '루메나', model: 'FAN STAND 3Z', status: 'NEEDS_MANUAL', aiCategory: null, finalCategory: null, confidence: null, contentPreview: '쿠폰이 적용이 안 됩니다', assignee: null, createdAt: '2026-11-26T04:30:00Z' },
+    { id: 103, storeName: '루메나', model: 'FAN STAND 3Z', status: 'ANSWERED', aiCategory: 'PAYMENT', finalCategory: null, confidence: 0.97, contentPreview: '카드 할부가 적용됐는지 궁금해요', assignee: 'agent1', createdAt: '2026-11-26T04:12:00Z' },
   ],
 }
 
@@ -29,7 +35,7 @@ export const stats: Stats = { receivedToday: 142, open: 18, answeredToday: 97, a
 
 export const detail: InquiryDetail = {
   ...inquiries[0], status: 'NEEDS_REVIEW', answer: null, answeredAt: null, answeredBy: null,
-  customer: 'customer1', aiCategory: 'RETURN', finalCategory: null, confidence: 0.94, maskedCount: 1, aiModel: 'gpt-6-luna', aiLatencyMs: 1800,
+  askItems: '날개 파손·반품 기한', customer: 'customer1', aiCategory: 'RETURN', finalCategory: null, confidence: 0.94, maskedCount: 1, aiModel: 'gpt-6-luna', aiLatencyMs: 1800,
   draft: "안녕하세요, 고객님. 택과 포장이 그대로라면 수령 후 7일 이내 반품이 가능합니다[1]. 단순 변심 반품은 왕복 배송비 6,000원이 환불 금액에서 차감됩니다[2]. 마이페이지 > 주문내역에서 '반품 신청'을 눌러 주세요.",
   citations: [
     { no: 1, docId: 1, title: '전자상거래법 청약철회', section: '제17조(청약철회등)', snippet: '재화등을 공급받은 날부터 7일 이내 청약철회 가능', score: 0.91 },

@@ -1,6 +1,7 @@
 package com.dadap.inquiry;
 
 import com.dadap.common.Category;
+import com.dadap.store.Product;
 import jakarta.persistence.*;
 import java.time.Instant;
 
@@ -14,7 +15,9 @@ public class Inquiry {
     public Long id;
 
     @Column(nullable = false, length = 50) public String customer;
-    @Enumerated(EnumType.STRING) @Column(length = 20) public Category category;   // 고객이 고른 유형
+    @ManyToOne(fetch = FetchType.EAGER) @JoinColumn(name = "product_id") public Product product;   // null = 상품 연결 전 옛 문의
+    public Long storeId;                                                          // 서버가 상품에서 채운다
+    @Enumerated(EnumType.STRING) @Column(length = 20) public Category category;   // 고객이 고른 유형(옛 문의)
     @Column(length = 30) public String orderNo;
     @Lob @Column(nullable = false) public String content;                         // 마스킹된 본문만 저장
     public int maskedCount;
