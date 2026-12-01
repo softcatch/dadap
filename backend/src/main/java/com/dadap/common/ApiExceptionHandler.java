@@ -3,6 +3,7 @@ package com.dadap.common;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -34,6 +35,12 @@ public class ApiExceptionHandler {
     @ExceptionHandler(ResponseStatusException.class)
     ResponseEntity<Map<String, String>> status(ResponseStatusException e) {
         return body(e.getStatusCode(), e.getReason() != null ? e.getReason() : "요청을 처리할 수 없습니다");
+    }
+
+    /** UNIQUE·CHECK 제약 위반 = 동시에 같은 일을 두 번 하려던 것. */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    ResponseEntity<Map<String, String>> conflict(DataIntegrityViolationException e) {
+        return body(HttpStatus.CONFLICT, "이미 처리된 요청입니다");
     }
 
     @ExceptionHandler(Exception.class)

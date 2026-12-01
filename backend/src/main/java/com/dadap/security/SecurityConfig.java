@@ -5,6 +5,7 @@ import java.io.IOException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
 import org.springframework.security.access.hierarchicalroles.RoleHierarchyImpl;
@@ -30,6 +31,9 @@ public class SecurityConfig {
                 .requestMatchers("/api/login").permitAll()
                 .requestMatchers("/api/admin/knowledge/**").hasRole("ADMIN")
                 .requestMatchers("/api/admin/**").hasRole("AGENT")
+                .requestMatchers("/api/repairs/**").hasRole("TECH")
+                .requestMatchers(HttpMethod.GET, "/api/parts").hasAnyRole("AGENT", "TECH")
+                .requestMatchers("/api/parts/**").hasRole("TECH")
                 .requestMatchers("/api/inquiries/**").hasRole("CUSTOMER")
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().permitAll())
@@ -51,10 +55,10 @@ public class SecurityConfig {
         res.getWriter().write("{\"message\":\"" + message + "\"}");
     }
 
-    /** ADMIN은 AGENT 권한을 포함한다. */
+    /** ADMIN은 AGENT·TECH 권한을 포함한다. */
     @Bean
     static RoleHierarchy roleHierarchy() {
-        return RoleHierarchyImpl.fromHierarchy("ROLE_ADMIN > ROLE_AGENT");
+        return RoleHierarchyImpl.fromHierarchy("ROLE_ADMIN > ROLE_AGENT\nROLE_ADMIN > ROLE_TECH");
     }
 
     // ponytail: 시드 계정을 메모리에 둔다. 회원가입이 생기면 DB 사용자 테이블로 교체
@@ -65,6 +69,7 @@ public class SecurityConfig {
             User.withUsername("customer1").password(enc.encode(pw)).roles("CUSTOMER").build(),
             User.withUsername("customer2").password(enc.encode(pw)).roles("CUSTOMER").build(),
             User.withUsername("agent1").password(enc.encode(pw)).roles("AGENT").build(),
+            User.withUsername("tech1").password(enc.encode(pw)).roles("TECH").build(),
             User.withUsername("admin1").password(enc.encode(pw)).roles("ADMIN").build());
     }
 }

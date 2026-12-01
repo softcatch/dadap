@@ -4,6 +4,9 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.dadap.repair.PartRepository;
+import com.dadap.repair.RepairRepository;
+import com.dadap.repair.StockMovementRepository;
 import com.dadap.store.Product;
 import com.dadap.store.ProductRepository;
 import com.dadap.support.IntegrationTest;
@@ -15,20 +18,26 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 /** 문의 테스트 공용: 매 테스트 전 inquiry 테이블 비우기, 로그인 사용자, 저장 헬퍼. */
-abstract class InquiryTestBase extends IntegrationTest {
-    static final RequestPostProcessor CUSTOMER = user("customer1").roles("CUSTOMER");
-    static final RequestPostProcessor AGENT = user("agent1").roles("AGENT");
+public abstract class InquiryTestBase extends IntegrationTest {
+    protected static final RequestPostProcessor CUSTOMER = user("customer1").roles("CUSTOMER");
+    protected static final RequestPostProcessor AGENT = user("agent1").roles("AGENT");
 
-    @Autowired InquiryRepository repo;
-    @Autowired ProductRepository products;
+    @Autowired protected InquiryRepository repo;
+    @Autowired protected ProductRepository products;
+    @Autowired protected PartRepository parts;
+    @Autowired protected RepairRepository repairs;
+    @Autowired protected StockMovementRepository movements;
 
     @BeforeEach
-    void clean() {
+    protected void clean() {
+        movements.deleteAll();
+        repairs.deleteAll();
+        parts.deleteAll();
         repo.deleteAll();
     }
 
     /** src/test/resources/knowledge/stores의 상품. */
-    Product product(String model) {
+    protected Product product(String model) {
         return products.findAll().stream().filter(p -> p.model.equals(model)).findFirst().orElseThrow();
     }
 
@@ -37,7 +46,7 @@ abstract class InquiryTestBase extends IntegrationTest {
     }
 
     /** 다른 사용자 문의·시각 지정이 필요한 경우 리포지토리로 직접 저장. */
-    Inquiry save(String customer, String content, InquiryStatus status, Instant createdAt) {
+    protected Inquiry save(String customer, String content, InquiryStatus status, Instant createdAt) {
         Inquiry i = new Inquiry();
         i.customer = customer;
         i.content = content;

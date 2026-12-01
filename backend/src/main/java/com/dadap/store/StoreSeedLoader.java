@@ -22,11 +22,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /** 시작할 때 knowledge/stores/*.md를 DB와 맞춘다. 하나라도 잘못되면 전부 되돌리고 이전 내용을 쓴다. */
 @Component
+@Order(1)
 public class StoreSeedLoader implements ApplicationRunner {
     private static final Logger log = LoggerFactory.getLogger(StoreSeedLoader.class);
 
