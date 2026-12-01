@@ -1,7 +1,7 @@
 services:
   oracle:
     image: gvenzl/oracle-free:23-slim
-    ports: ["1521:1521"]
+    ports: ["127.0.0.1:1521:1521"]
     environment:
       ORACLE_PASSWORD: oracle
       APP_USER: dadap
@@ -25,11 +25,23 @@ services:
     volumes: ["./knowledge:/knowledge:ro"]
     depends_on:
       oracle: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
 
   frontend:
     build: ./frontend
     ports: ["3000:80"]
-    depends_on: [backend]
+    depends_on:
+      backend: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
 
 volumes:
   oracle-data:
