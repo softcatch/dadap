@@ -24,19 +24,19 @@ public class PartSeedLoader implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (parts.count() > 0) return;
         seed("lumena", "FAN STAND 3Z 날개 (가상)", 10);
+        seed("lumena", "FAN STAND 3Z 안전망 (가상)", 0);   // 재고 없음 → 보류를 보여 주는 부품
         seed("cuckoo", "6인용 내솥 (가상)", 5);
     }
 
     private void seed(String storeCode, String name, int qty) {
-        stores.findByCode(storeCode).ifPresent(store -> {
+        stores.findByCode(storeCode).filter(store -> !parts.existsByStoreIdAndName(store.id, name)).ifPresent(store -> {
             Part p = new Part();
             p.store = store;
             p.name = name;
             p.qty = qty;
             parts.save(p);
-            movements.save(StockMovement.of(p, qty, null, "seed-" + storeCode, "system"));
+            if (qty > 0) movements.save(StockMovement.of(p, qty, null, "seed-part-" + p.id, "system"));
         });
     }
 }

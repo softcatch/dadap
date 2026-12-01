@@ -18,6 +18,8 @@ services:
     build: ./backend
     environment:
       DB_URL: jdbc:oracle:thin:@oracle:1521/FREEPDB1
+      DB_USER: ${DB_USER:-dadap}           # 시연은 demo/start.sh가 dadap_demo로 바꾼다
+      DB_PASSWORD: ${DB_PASSWORD:-dadap}
       # 빈 값이면 Spring 기본값이 안 먹으므로 compose에서 기본값을 채운다
       OPENAI_API_KEY: ${OPENAI_API_KEY:-missing}
       OPENAI_CHAT_MODEL: ${OPENAI_CHAT_MODEL:-gpt-6-luna}
