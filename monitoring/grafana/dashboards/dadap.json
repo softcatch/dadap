@@ -419,8 +419,8 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "sum(increase(dadap_draft_seconds_count{result=\"success\"}[1h])) / clamp_min(sum(increase(dadap_draft_seconds_count[1h])), 0.001)",
-     "legendFormat": "최근 1시간"
+     "expr": "sum(dadap_draft_seconds_count{result=\"success\"}) / sum(dadap_draft_seconds_count)",
+     "legendFormat": "서버 시작 후"
     }
    ]
   },
@@ -512,8 +512,8 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "sum(increase(dadap_confirm_seconds_sum[1h])) / clamp_min(sum(increase(dadap_confirm_seconds_count[1h])), 0.001)",
-     "legendFormat": "최근 1시간 평균"
+     "expr": "sum(dadap_confirm_seconds_sum) / sum(dadap_confirm_seconds_count)",
+     "legendFormat": "서버 시작 후 평균"
     }
    ]
   }
