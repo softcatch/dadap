@@ -21,6 +21,7 @@ public class Inquiry {
 
     @Enumerated(EnumType.STRING) @Column(nullable = false, length = 20) public InquiryStatus status;
     @Enumerated(EnumType.STRING) @Column(length = 20) public Category aiCategory;
+    @Enumerated(EnumType.STRING) @Column(length = 20) public Category finalCategory;   // 상담원 확정 유형(null = 미확정)
     public Double confidence;
     @Lob public String draft;
     @Lob public String citations;                                                 // Citation[] JSON

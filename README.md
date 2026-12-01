@@ -43,6 +43,17 @@ docker compose up -d --build    # http://localhost:3000
 - 지식창고가 비어 있으면 시작할 때 `knowledge/` 문서를 자동으로 등록합니다.
 - 프론트만 서버 없이 띄우기: `cd frontend && npm i && npm run dev:fx` (예시 데이터 모드)
 
+## 테스트
+
+| 범위 | 도구 | 개수 | 실행 |
+| --- | --- | --- | --- |
+| 문의·보안 API 통합 | JUnit 5 · MockMvc · Testcontainers(Oracle Free) | 35 | `cd backend && ./gradlew test` |
+| 마스킹·인용 검증·지식창고 단위 | JUnit 5 · Mockito | 45 | (위와 같이 실행) |
+| 고객·관리 화면 | Vitest · Testing Library | 33 | `cd frontend && npm test` |
+| 시연 흐름 E2E (실행 중인 스택 대상) | Playwright | 8 | `cd e2e && npx playwright test` |
+
+E2E는 실제 OpenAI를 호출합니다(실행 1회당 문의 1건 + 임베딩 1회). 백엔드 테스트는 `fake-ai` 프로필을 써서 외부 API를 호출하지 않습니다.
+
 ## 지식창고 문서
 
 | 문서 | 출처 |
@@ -53,6 +64,8 @@ docker compose up -d --build    # http://localhost:3000
 | 다답몰 운영정책 | **가상** (시연용, 법 기준보다 소비자에게 불리하지 않게 작성) |
 
 법령과 고시는 저작권법 제7조에 따라 보호받지 않는 저작물입니다. 각 파일 머리말에 출처 URL과 가져온 날짜를 적었습니다. `knowledge/sample-inquiries.md`에는 시연용 가상 문의 30건이 있습니다.
+
+다답은 네이버와 조사 대상 브랜드에 소속되지 않은 학습용 프로젝트입니다. [스토어별 상품과 상담 정책](knowledge/stores/README.md)에 20개 스토어·브랜드의 모델 200개와 출처를 정리했습니다. MVP에서는 Oracle `POLICY`로 상품별 정책을 조회합니다. 현재 벡터 자동 등록은 `knowledge/` 바로 아래의 문서만 읽습니다.
 
 ## 일부러 단순하게 둔 것 (다음 단계)
 

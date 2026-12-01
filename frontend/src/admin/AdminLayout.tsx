@@ -16,7 +16,7 @@ export default function AdminLayout() {
         {me.isPending ? <Spin style={{ display: 'block', marginTop: 120 }} />
           : me.error instanceof ApiError && me.error.status === 401 ? <Navigate to="/login" replace />
           : me.error ? <Result status="error" title="사용자 정보를 불러오지 못했습니다" subTitle={me.error.message} />
-          : me.data.role === 'CUSTOMER' ? <Navigate to="/inquiries/new" replace />
+          : me.data.role === 'CUSTOMER' ? <Navigate to="/inquiries" replace />
           : <Shell me={me.data} />}
       </App>
     </ConfigProvider>
@@ -44,7 +44,7 @@ function Shell({ me }: { me: Me }) {
         <div className="adm-logo">다<span>답</span> <Tag>관리자</Tag></div>
         <nav className="adm-nav">
           <Link to="/admin/inbox" className={pathname.startsWith('/admin/knowledge') ? '' : 'on'}>
-            문의함 <Badge count={stats.data?.needsReview} color="#f04452" />
+            문의함 <Badge count={stats.data?.open} color="#f04452" />
           </Link>
           {me.role === 'ADMIN' && <Link to="/admin/knowledge" className={pathname.startsWith('/admin/knowledge') ? 'on' : ''}>지식창고</Link>}
         </nav>

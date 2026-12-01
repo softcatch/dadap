@@ -12,11 +12,11 @@ beforeEach(() => {
 })
 
 describe('관리 화면 가드·사이드바', () => {
-  it('CUSTOMER면 /inquiries/new로 보낸다', async () => {
+  it('CUSTOMER면 /inquiries로 보낸다', async () => {
     as('CUSTOMER')
     vi.spyOn(api, 'myInquiries').mockReturnValue(new Promise(() => {}))
     const { where } = renderAt('/admin/inbox')
-    await waitFor(() => expect(where()).toBe('/inquiries/new'))
+    await waitFor(() => expect(where()).toBe('/inquiries'))
   })
 
   it('ADMIN에게는 지식창고 메뉴가 보인다', async () => {

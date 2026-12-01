@@ -19,7 +19,7 @@ async function login(role: Role | Error) {
 
 describe('로그인', () => {
   it.each([
-    ['CUSTOMER', '/inquiries/new'],
+    ['CUSTOMER', '/inquiries'],
     ['AGENT', '/admin/inbox'],
     ['ADMIN', '/admin/inbox'],
   ] as const)('%s로 로그인하면 %s로 이동한다', async (role, path) => {

@@ -79,9 +79,9 @@ class InquiryService {
 
     // ---- 상담원 ----
 
-    PageView<InquiryRow> search(InquiryStatus status, Category category, String q, int page, int size) {
+    PageView<InquiryRow> search(String status, Category category, String q, int page, int size) {
         String keyword = q == null || q.isBlank() ? null : q.strip();
-        Page<Inquiry> p = repo.search(status == null ? null : status.name(), category == null ? null : category.name(),
+        Page<Inquiry> p = repo.search(status, category == null ? null : category.name(),
                 keyword, PageRequest.of(page, size));
         return new PageView<>(p.getContent().stream().map(InquiryRow::of).toList(), p.getTotalElements(), page, size);
     }
@@ -104,7 +104,7 @@ class InquiryService {
 
     InquiryDetail changeCategory(long id, Category category) {
         Inquiry i = find(id);
-        i.aiCategory = category;
+        i.finalCategory = category;
         if (i.status == InquiryStatus.NEEDS_MANUAL) i.status = InquiryStatus.NEEDS_REVIEW;
         return detail(repo.save(i));
     }
@@ -112,8 +112,8 @@ class InquiryService {
     InquiryDetail redraft(long id) {
         Inquiry i = find(id);
         if (i.status == InquiryStatus.ANSWERED) throw conflict("이미 답변한 문의는 초안을 다시 만들 수 없습니다");
-        // 상담원이 고친 유형이 있으면 그걸 힌트로 준다
-        analyze(i, i.aiCategory != null ? i.aiCategory : i.category);
+        // 상담원 확정 유형 > AI 이전 판단 > 고객 선택 순으로 힌트를 준다
+        analyze(i, i.finalCategory != null ? i.finalCategory : i.aiCategory != null ? i.aiCategory : i.category);
         return detail(repo.save(i));
     }
 

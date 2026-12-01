@@ -11,20 +11,20 @@ export type Inquiry = {
   status: Status; answer: string | null; answeredAt: string | null; helpful: boolean | null; createdAt: string
 }
 export type InquiryRow = {
-  id: number; status: Status; aiCategory: Category | null; confidence: number | null
+  id: number; status: Status; aiCategory: Category | null; finalCategory: Category | null; confidence: number | null
   contentPreview: string; assignee: string | null; createdAt: string
 }
 export type Citation = { no: number; docId: number; title: string; section: string; snippet: string; score: number }
 export type InquiryDetail = Inquiry & {
-  customer: string; aiCategory: Category | null; confidence: number | null; maskedCount: number
+  customer: string; aiCategory: Category | null; finalCategory: Category | null; confidence: number | null; maskedCount: number
   draft: string | null; citations: Citation[]; aiModel: string | null; aiLatencyMs: number | null; answeredBy: string | null
 }
-export type Stats = { receivedToday: number; needsReview: number; answeredToday: number; avgFirstResponseMinutes: number | null }
+export type Stats = { receivedToday: number; open: number; answeredToday: number; avgFirstResponseMinutes: number | null }
 export type KnowledgeDoc = {
   id: number; title: string; category: Category | null; sourceUrl: string | null; chunkCount: number; createdAt: string
 }
 export type Page<T> = { content: T[]; totalElements: number; page: number; size: number }
-export type InquiryFilter = { status?: Status; category?: Category; q?: string; page?: number; size?: number }
+export type InquiryFilter = { status?: Status | 'OPEN'; category?: Category; q?: string; page?: number; size?: number }
 
 export const CATEGORY_LABEL: Record<Category, string> = {
   DELIVERY: '배송', RETURN: '환불·반품', PAYMENT: '결제', PRODUCT: '상품', ACCOUNT: '회원', ETC: '기타',
@@ -71,7 +71,7 @@ export const api = {
   stats: () => FIXTURES ? fake(fx.stats) : http<Stats>('/api/admin/inquiries/stats'),
   adminInquiry: (id: number) => FIXTURES ? fake(fx.detail) : http<InquiryDetail>(`/api/admin/inquiries/${id}`),
   updateCategory: (id: number, category: Category) =>
-    FIXTURES ? fake({ ...fx.detail, aiCategory: category }) : http<InquiryDetail>(`/api/admin/inquiries/${id}`, json('PATCH', { category })),
+    FIXTURES ? fake({ ...fx.detail, finalCategory: category }) : http<InquiryDetail>(`/api/admin/inquiries/${id}`, json('PATCH', { category })),
   redraft: (id: number) => FIXTURES ? fake(fx.detail) : http<InquiryDetail>(`/api/admin/inquiries/${id}/redraft`, { method: 'POST' }),
   answer: (id: number, answer: string) =>
     FIXTURES ? fake({ ...fx.detail, status: 'ANSWERED' as Status, answer }) : http<InquiryDetail>(`/api/admin/inquiries/${id}/answer`, json('POST', { answer })),

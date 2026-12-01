@@ -14,7 +14,8 @@ test.describe.serial('핵심 흐름: 고객 문의 → 상담원 발송 → 고�
   test('고객 문의 → 상담원 검토·발송 → 고객 답변 확인·평가', async ({ browser }) => {
     // 1) 고객: 문의 작성 (AI 처리가 요청 안에서 동기로 돈다)
     const customer = await loginAs(browser, 'customer1')
-    await expect(customer).toHaveURL(/\/inquiries\/new$/)
+    await expect(customer).toHaveURL(/\/inquiries$/)
+    await customer.getByRole('link', { name: '새 문의', exact: true }).click()
     await customer.getByRole('button', { name: '배송', exact: true }).click()
     await customer.getByLabel(/주문번호/).fill(orderNo)
     await customer.getByLabel('문의 내용').fill(content)
@@ -34,7 +35,7 @@ test.describe.serial('핵심 흐름: 고객 문의 → 상담원 발송 → 고�
     await expect(agent).toHaveURL(new RegExp(`q=${tag}`))
     const row = agent.getByRole('row').filter({ hasText: tag })
     await expect(row).toHaveCount(1)
-    await expect(row).toContainText(/배송|환불·반품|결제|상품|회원|기타/) // AI 분류 배지
+    await expect(row).toContainText(/배송|환불·반품|결제|상품|회원|기타/) // 유형 배지
     await row.click()
     await expect(agent).toHaveURL(/\/admin\/inquiries\/\d+$/)
 
@@ -56,8 +57,10 @@ test.describe.serial('핵심 흐름: 고객 문의 → 상담원 발송 → 고�
     await draft.fill(original + edit)
     await agent.getByRole('button', { name: /발\s*송/ }).click()
     await confirmPopup(agent)
-    await expect(agent.getByText('보낸 답변')).toBeVisible({ timeout: 30_000 })
-    await expect(agent.getByText('답변 완료').first()).toBeVisible()
+    // 발송 성공 → 들어올 때의 필터(status=ALL&q=tag) 그대로 문의함으로 돌아온다
+    await expect(agent.getByText('답변을 발송했습니다')).toBeVisible({ timeout: 30_000 })
+    await expect(agent).toHaveURL(new RegExp(`/admin/inbox\\?status=ALL&q=${tag}$`))
+    await expect(agent.getByRole('row').filter({ hasText: tag })).toContainText('답변 완료')
 
     // 5) 고객: 답변 완료 + 수정 문구 + 인용 번호 없음 → 👍
     await customer.reload()
@@ -72,10 +75,8 @@ test.describe.serial('핵심 흐름: 고객 문의 → 상담원 발송 → 고�
     await expect(mine.getByText('평가해 주셔서 감사합니다')).toBeVisible()
   })
 
-  // 버그: 검색창 placeholder는 "주문번호·내용 검색"인데 백엔드는 본문(content)만 LIKE 검색한다.
-  // 고치면 이 테스트가 "예상 밖 통과"로 실패하니 그때 test.fail을 지운다.
-  test('문의함: 주문번호로 검색 (알려진 버그)', async ({ browser }) => {
-    test.fail()
+  // 회귀 방지: 검색창은 "주문번호·내용 검색" — 주문번호로도 찾아야 한다.
+  test('문의함: 주문번호로 검색', async ({ browser }) => {
     const agent = await loginAs(browser, 'agent1')
     await agent.goto(`/admin/inbox?status=ALL&q=${orderNo}`)
     await expect(agent.getByRole('row').filter({ hasText: tag })).toHaveCount(1, { timeout: 5_000 })

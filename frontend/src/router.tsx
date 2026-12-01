@@ -9,7 +9,7 @@ import InquiryDetailPage from './admin/InquiryDetailPage'
 import KnowledgePage from './admin/KnowledgePage'
 
 export const router = createBrowserRouter([
-  { path: '/', element: <Navigate to="/inquiries/new" replace /> },
+  { path: '/', element: <Navigate to="/inquiries" replace /> },
   { path: '/login', element: <LoginPage /> },
   { path: '/inquiries/new', element: <NewInquiryPage /> },
   { path: '/inquiries', element: <MyInquiriesPage /> },

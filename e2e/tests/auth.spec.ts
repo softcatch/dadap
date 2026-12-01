@@ -7,10 +7,10 @@ test.describe('역할별 접근', () => {
     await expect(page).toHaveURL(/\/login$/)
   })
 
-  test('customer1이 /admin/inbox → /inquiries/new', async ({ browser }) => {
+  test('customer1이 /admin/inbox → /inquiries', async ({ browser }) => {
     const page = await loginAs(browser, 'customer1')
     await page.goto('/admin/inbox')
-    await expect(page).toHaveURL(/\/inquiries\/new$/)
+    await expect(page).toHaveURL(/\/inquiries$/)
   })
 
   test('agent1 사이드바에는 지식창고가 없다', async ({ browser }) => {

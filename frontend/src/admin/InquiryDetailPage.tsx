@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Alert, App, Button, Card, Input, Popconfirm, Result, Select, Space, Spin, Timeline, Typography } from 'antd'
+import { Alert, App, Button, Card, Input, Popconfirm, Result, Select, Space, Spin, Typography } from 'antd'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router-dom'
-import { api, type Category, type InquiryDetail } from '../api'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { api, CATEGORY_LABEL, type Category, type InquiryDetail } from '../api'
 import { CATEGORY_OPTIONS, fmt, stripCitations } from './util'
 import { Conf, StatusTag } from './ui'
 
@@ -19,6 +19,8 @@ const Masked = ({ text }: { text: string }) =>
 function Detail({ id }: { id: number }) {
   const qc = useQueryClient()
   const { message } = App.useApp()
+  const navigate = useNavigate()
+  const inbox = `/admin/inbox${(useLocation().state as { from?: string } | null)?.from ?? ''}` // 문의함에서 들어올 때의 필터 유지
   const q = useQuery({ queryKey: ['inquiry', id], queryFn: () => api.adminInquiry(id) })
   const [edited, setEdited] = useState<string | null>(null) // null = 서버 초안 그대로
 
@@ -31,7 +33,7 @@ function Detail({ id }: { id: number }) {
   const onError = (e: Error) => message.error(e.message)
   const category = useMutation({ mutationFn: (c: Category) => api.updateCategory(id, c), onSuccess: d => onSuccess(d, '유형을 수정했습니다'), onError })
   const redraft = useMutation({ mutationFn: () => api.redraft(id), onSuccess: d => { setEdited(null); onSuccess(d, '초안을 다시 생성했습니다') }, onError })
-  const send = useMutation({ mutationFn: (a: string) => api.answer(id, a), onSuccess: d => onSuccess(d, '답변을 발송했습니다'), onError })
+  const send = useMutation({ mutationFn: (a: string) => api.answer(id, a), onSuccess: d => { onSuccess(d, '답변을 발송했습니다'); navigate(inbox) }, onError })
 
   if (q.isPending) return <Spin style={{ display: 'block', marginTop: 120 }} />
   if (q.error) return <Result status="error" title="문의를 불러오지 못했습니다" subTitle={q.error.message} extra={<Link to="/admin/inbox">문의함으로</Link>} />
@@ -41,17 +43,11 @@ function Detail({ id }: { id: number }) {
   const answered = d.status === 'ANSWERED'
   const toSend = stripCitations(text)
 
-  const history = [
-    { title: fmt(d.createdAt), content: '접수' },
-    ...(d.aiLatencyMs != null ? [{ title: 'AI', content: `AI 처리 · ${d.aiLatencyMs}ms` }] : []),
-    ...(d.answeredAt ? [{ title: fmt(d.answeredAt), content: `발송 · ${d.answeredBy ?? '—'}`, color: 'green' }] : []),
-  ]
-
   return (
     <>
       <div className="adm-head">
         <div style={{ minWidth: 0 }}>
-          <Link to="/admin/inbox" className="adm-muted">← 문의함</Link>
+          <Link to={inbox} className="adm-muted">← 문의함</Link>
           <h1 style={{ marginTop: 6, overflowWrap: 'anywhere' }}>{d.content.slice(0, 40)}{d.content.length > 40 && '…'}</h1>
         </div>
         <StatusTag s={d.status} />
@@ -64,19 +60,19 @@ function Detail({ id }: { id: number }) {
           </Card>
           <Card title="AI 분석">
             <Space wrap>
-              <Select<Category> value={d.aiCategory ?? undefined} placeholder="유형 선택" options={CATEGORY_OPTIONS} style={{ width: 140 }}
+              <Select<Category> value={d.finalCategory ?? d.aiCategory ?? undefined} placeholder="유형 선택" options={CATEGORY_OPTIONS} style={{ width: 140 }}
                 onChange={c => category.mutate(c)} loading={category.isPending} disabled={answered} />
+              {d.finalCategory && d.aiCategory && d.finalCategory !== d.aiCategory && <span className="adm-muted">AI 판단: {CATEGORY_LABEL[d.aiCategory]}</span>}
               <span className="adm-muted">신뢰도</span><Conf v={d.confidence} />
             </Space>
             <div className="adm-muted" style={{ marginTop: 12, fontSize: 13 }}>
               모델 {d.aiModel ?? '—'} · {d.aiLatencyMs != null ? `${d.aiLatencyMs}ms` : '—'}
             </div>
           </Card>
-          <Card title="처리 이력"><Timeline items={history} /></Card>
         </div>
 
         {answered ? (
-          <Card title="보낸 답변">
+          <Card title="보낸 답변" extra={<span className="adm-muted">{d.answeredBy ?? '—'} · {d.answeredAt && fmt(d.answeredAt)}</span>}>
             <p className="adm-body">{d.answer}</p>
           </Card>
         ) : (

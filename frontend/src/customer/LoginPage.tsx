@@ -16,7 +16,7 @@ export default function LoginPage() {
     onSuccess: me => {
       qc.clear()
       qc.setQueryData(['me'], me)
-      navigate(me.role === 'CUSTOMER' ? '/inquiries/new' : '/admin/inbox', { replace: true })
+      navigate(me.role === 'CUSTOMER' ? '/inquiries' : '/admin/inbox', { replace: true })
     },
   })
   const submit = (e: FormEvent) => { e.preventDefault(); login.mutate() }

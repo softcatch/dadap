@@ -42,6 +42,29 @@ class AdminInquiryApiTest extends InquiryTestBase {
     }
 
     @Test
+    @DisplayName("목록: status=OPEN은 검토 대기 + 수동 분류 필요 (문의함 기본값)")
+    void listOpen() throws Exception {
+        Instant now = Instant.now();
+        save("c", "검토", InquiryStatus.NEEDS_REVIEW, now);
+        save("c", "수동", InquiryStatus.NEEDS_MANUAL, now.minusSeconds(60));
+        save("c", "답변됨", InquiryStatus.ANSWERED, now.minusSeconds(120));
+
+        mvc.perform(get("/api/admin/inquiries").param("status", "OPEN").with(AGENT))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.content[0].contentPreview").value("수동"))
+                .andExpect(jsonPath("$.content[1].contentPreview").value("검토"));
+    }
+
+    @Test
+    @DisplayName("목록: 없는 status는 400")
+    void listBadStatus() throws Exception {
+        mvc.perform(get("/api/admin/inquiries").param("status", "DONE").with(AGENT))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").exists());
+    }
+
+    @Test
     @DisplayName("목록: category 필터는 AI 분류 기준")
     void listByCategory() throws Exception {
         Inquiry pay = save("c", "결제", InquiryStatus.NEEDS_REVIEW, Instant.now());
@@ -55,6 +78,22 @@ class AdminInquiryApiTest extends InquiryTestBase {
     }
 
     @Test
+    @DisplayName("목록: category 필터는 상담원 확정 유형이 있으면 그걸 기준으로")
+    void listByFinalCategory() throws Exception {
+        Inquiry fixed = save("c", "확정", InquiryStatus.NEEDS_REVIEW, Instant.now());
+        fixed.aiCategory = Category.PAYMENT;
+        fixed.finalCategory = Category.DELIVERY;
+        repo.save(fixed);
+
+        mvc.perform(get("/api/admin/inquiries").param("category", "PAYMENT").with(AGENT))
+                .andExpect(jsonPath("$.totalElements").value(0));
+        mvc.perform(get("/api/admin/inquiries").param("category", "DELIVERY").with(AGENT))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].aiCategory").value("PAYMENT"))
+                .andExpect(jsonPath("$.content[0].finalCategory").value("DELIVERY"));
+    }
+
+    @Test
     @DisplayName("목록: q 검색은 대소문자 무시")
     void listByKeywordIgnoreCase() throws Exception {
         save("c", "Refund please", InquiryStatus.NEEDS_REVIEW, Instant.now());
@@ -63,6 +102,19 @@ class AdminInquiryApiTest extends InquiryTestBase {
         mvc.perform(get("/api/admin/inquiries").param("q", "REFUND").with(AGENT))
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].contentPreview").value("Refund please"));
+    }
+
+    @Test
+    @DisplayName("목록: q 검색은 주문번호도 찾는다")
+    void listByOrderNo() throws Exception {
+        Inquiry i = save("c", "배송이 안 와요", InquiryStatus.NEEDS_REVIEW, Instant.now());
+        i.orderNo = "20261127-001532";
+        repo.save(i);
+        save("c", "다른 문의", InquiryStatus.NEEDS_REVIEW, Instant.now());
+
+        mvc.perform(get("/api/admin/inquiries").param("q", "20261127-001532").with(AGENT))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].contentPreview").value("배송이 안 와요"));
     }
 
     @Test
@@ -90,7 +142,7 @@ class AdminInquiryApiTest extends InquiryTestBase {
     // ---- 통계 ----
 
     @Test
-    @DisplayName("stats: 오늘 접수 · 검토 대기 · 오늘 답변 · 평균 첫 응답 분")
+    @DisplayName("stats: 오늘 접수 · 미처리 · 오늘 답변 · 평균 첫 응답 분")
     void stats() throws Exception {
         ZoneId seoul = ZoneId.of("Asia/Seoul");
         Instant today = LocalDate.now(seoul).atStartOfDay(seoul).toInstant();
@@ -103,7 +155,7 @@ class AdminInquiryApiTest extends InquiryTestBase {
         mvc.perform(get("/api/admin/inquiries/stats").with(AGENT))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.receivedToday").value(2))
-                .andExpect(jsonPath("$.needsReview").value(2))
+                .andExpect(jsonPath("$.open").value(2))
                 .andExpect(jsonPath("$.answeredToday").value(1))
                 .andExpect(jsonPath("$.avgFirstResponseMinutes").value(30.0));
     }
@@ -129,8 +181,20 @@ class AdminInquiryApiTest extends InquiryTestBase {
         mvc.perform(patch("/api/admin/inquiries/{id}", id).with(AGENT)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"category\":\"PAYMENT\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.aiCategory").value("PAYMENT"))
+                .andExpect(jsonPath("$.finalCategory").value("PAYMENT"))
+                .andExpect(jsonPath("$.aiCategory").value("ETC"))
                 .andExpect(jsonPath("$.status").value("NEEDS_REVIEW"));
+    }
+
+    @Test
+    @DisplayName("PATCH category 후 redraft → 상담원 확정 유형 유지")
+    void redraftKeepsFinalCategory() throws Exception {
+        long id = create("{\"content\":\"배송 문의\"}");
+        mvc.perform(patch("/api/admin/inquiries/{id}", id).with(AGENT)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"category\":\"PAYMENT\"}"));
+        mvc.perform(post("/api/admin/inquiries/{id}/redraft", id).with(AGENT))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.finalCategory").value("PAYMENT"));
     }
 
     // ---- 다시 생성 ----
