@@ -1,6 +1,8 @@
 package com.dadap.repair;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -15,11 +17,14 @@ import java.time.Instant;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 class RepairApiTest extends InquiryTestBase {
     private static final RequestPostProcessor TECH = user("tech1").roles("TECH");
+
+    @MockitoSpyBean StockMovementRepository movementSpy;
 
     private Part part(Store store, int qty) {
         Part p = new Part();
@@ -88,5 +93,82 @@ class RepairApiTest extends InquiryTestBase {
         mvc.perform(get("/api/repairs").with(AGENT)).andExpect(status().isForbidden());
         mvc.perform(get("/api/admin/inquiries").with(TECH)).andExpect(status().isForbidden());
         mvc.perform(post("/api/admin/inquiries/1/repair").with(CUSTOMER)).andExpect(status().isForbidden());
+    }
+
+    // ---- F9 완료 ----
+
+    private long repair(Part part) throws Exception {
+        Inquiry i = inquiry(InquiryStatus.ANSWERED);
+        receive(i.id, part.id).andExpect(status().isCreated());
+        return repairs.findByInquiryId(i.id).orElseThrow().id;
+    }
+
+    private ResultActions complete(long id) throws Exception {
+        return mvc.perform(post("/api/repairs/{id}/complete", id).with(TECH));
+    }
+
+    private int qty(Part p) {
+        return parts.findById(p.id).orElseThrow().qty;
+    }
+
+    private int ledger(Part p) {
+        return movements.findAll().stream().filter(m -> m.part.id.equals(p.id)).mapToInt(m -> m.delta).sum();
+    }
+
+    @Test
+    @DisplayName("F9: 완료하면 상태·재고·이력이 함께 바뀐다")
+    void completeRepair() throws Exception {
+        Part p = part(3);
+        long id = repair(p);
+        complete(id).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("COMPLETED"))
+                .andExpect(jsonPath("$.completedBy").value("tech1")).andExpect(jsonPath("$.completedAt").isNotEmpty());
+        assertThat(qty(p)).isEqualTo(2).isEqualTo(ledger(p));
+        assertThat(movements.findAll()).anySatisfy(m -> {
+            assertThat(m.repairId).isEqualTo(id);
+            assertThat(m.delta).isEqualTo(-1);
+            assertThat(m.actor).isEqualTo("tech1");
+        });
+    }
+
+    @Test
+    @DisplayName("F9: 두 번 순차로 완료해도 1개만 차감")
+    void completeTwice() throws Exception {
+        Part p = part(3);
+        long id = repair(p);
+        complete(id).andExpect(status().isOk());
+        complete(id).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("COMPLETED"));
+        assertThat(qty(p)).isEqualTo(2).isEqualTo(ledger(p));
+    }
+
+    @Test
+    @DisplayName("F9: 재고 0이면 409, 보류 상태는 남고 차감·이력은 없다")
+    void noStock() throws Exception {
+        Part p = part(0);
+        long id = repair(p);
+        complete(id).andExpect(status().isConflict()).andExpect(jsonPath("$.message").value("재고가 없어 완료를 보류했습니다"));
+        assertThat(repairs.findById(id).orElseThrow().status).isEqualTo(Repair.Status.WAITING_PART);
+        assertThat(qty(p)).isZero();
+        assertThat(movements.count()).isZero();
+    }
+
+    @Test
+    @DisplayName("F9: 이력 저장이 실패하면 상태·재고도 모두 되돌아간다")
+    void rollback() throws Exception {
+        Part p = part(3);
+        long id = repair(p);
+        doThrow(new IllegalStateException("이력 저장 실패")).when(movementSpy).save(any());
+        complete(id).andExpect(status().isInternalServerError());
+        Repair r = repairs.findById(id).orElseThrow();
+        assertThat(r.status).isEqualTo(Repair.Status.RECEIVED);
+        assertThat(r.completedAt).isNull();
+        assertThat(qty(p)).isEqualTo(3).isEqualTo(ledger(p));
+    }
+
+    @Test
+    @DisplayName("F9: 상담원·고객은 완료할 수 없고 없는 수리는 404")
+    void completeRoles() throws Exception {
+        mvc.perform(post("/api/repairs/1/complete").with(AGENT)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/repairs/1/complete").with(CUSTOMER)).andExpect(status().isForbidden());
+        complete(99999999L).andExpect(status().isNotFound());
     }
 }

@@ -5,6 +5,7 @@ import com.dadap.inquiry.InquiryRepository;
 import com.dadap.inquiry.InquiryStatus;
 import com.dadap.repair.RepairViews.PartView;
 import com.dadap.repair.RepairViews.RepairView;
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -16,11 +17,13 @@ import org.springframework.web.server.ResponseStatusException;
 public class RepairService {
     private final RepairRepository repairs;
     private final PartRepository parts;
+    private final StockMovementRepository movements;
     private final InquiryRepository inquiries;
 
-    RepairService(RepairRepository repairs, PartRepository parts, InquiryRepository inquiries) {
+    RepairService(RepairRepository repairs, PartRepository parts, StockMovementRepository movements, InquiryRepository inquiries) {
         this.repairs = repairs;
         this.parts = parts;
+        this.movements = movements;
         this.inquiries = inquiries;
     }
 
@@ -36,6 +39,26 @@ public class RepairService {
         r.inquiry = i;
         r.part = part;
         return RepairView.of(repairs.saveAndFlush(r));
+    }
+
+    /**
+     * 완료 · 재고 1개 차감 · 사용 이력을 한 트랜잭션에 넣는다. 재고가 없으면 보류(WAITING_PART), 이미 완료면 아무것도 하지 않는다.
+     * ponytail: 읽고-확인하고-쓰는 방식이라 순차 실행만 보장한다. 동시 완료는 U1에서 조건부 UPDATE로 바꾼다
+     */
+    @Transactional
+    public RepairView complete(long repairId, String actor) {
+        Repair r = repairs.findById(repairId).orElseThrow(() -> error(HttpStatus.NOT_FOUND, "수리를 찾을 수 없습니다"));
+        if (r.status == Repair.Status.COMPLETED) return RepairView.of(r);
+        if (r.part.qty < 1) {
+            r.status = Repair.Status.WAITING_PART;
+            return RepairView.of(r);
+        }
+        r.part.qty -= 1;
+        r.status = Repair.Status.COMPLETED;
+        r.completedBy = actor;
+        r.completedAt = Instant.now();
+        movements.save(StockMovement.of(r.part, -1, r.id, null, actor));
+        return RepairView.of(r);
     }
 
     @Transactional(readOnly = true)

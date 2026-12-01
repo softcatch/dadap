@@ -13,7 +13,7 @@ export default function CustomerShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
 
   if (me.error instanceof ApiError && me.error.status === 401) return <Navigate to="/login" replace />
-  if (me.data && me.data.role !== 'CUSTOMER') return <Navigate to="/admin/inbox" replace />
+  if (me.data && me.data.role !== 'CUSTOMER') return <Navigate to="/admin" replace />
 
   const logout = async () => {
     await api.logout().catch(() => {}) // 실패해도 로그인 화면으로 보낸다

@@ -4,9 +4,10 @@ import LoginPage from './customer/LoginPage'
 import ProductsPage from './customer/ProductsPage'
 import NewInquiryPage from './customer/NewInquiryPage'
 import MyInquiriesPage from './customer/MyInquiriesPage'
-import AdminLayout from './admin/AdminLayout'
+import AdminLayout, { AdminHome } from './admin/AdminLayout'
 import InboxPage from './admin/InboxPage'
 import InquiryDetailPage from './admin/InquiryDetailPage'
+import RepairsPage from './admin/RepairsPage'
 import KnowledgePage from './admin/KnowledgePage'
 
 export const router = createBrowserRouter([
@@ -17,9 +18,10 @@ export const router = createBrowserRouter([
   { path: '/inquiries', element: <MyInquiriesPage /> },
   {
     path: '/admin', element: <AdminLayout />, children: [
-      { index: true, element: <Navigate to="inbox" replace /> },
+      { index: true, element: <AdminHome /> },
       { path: 'inbox', element: <InboxPage /> },
       { path: 'inquiries/:id', element: <InquiryDetailPage /> },
+      { path: 'repairs', element: <RepairsPage /> },
       { path: 'knowledge', element: <KnowledgePage /> },
     ],
   },

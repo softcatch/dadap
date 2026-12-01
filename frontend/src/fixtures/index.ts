@@ -2,7 +2,7 @@
 import type { Inquiry, InquiryDetail, KnowledgeDoc, Me, Page, InquiryRow, Part, Product, Repair, Stats } from '../api'
 
 export const me = (username: string): Me =>
-  ({ username, role: username.startsWith('admin') ? 'ADMIN' : username.startsWith('agent') ? 'AGENT' : 'CUSTOMER' })
+  ({ username, role: username.startsWith('admin') ? 'ADMIN' : username.startsWith('agent') ? 'AGENT' : username.startsWith('tech') ? 'TECH' : 'CUSTOMER' })
 
 export const products: Product[] = [
   { id: 1, storeId: 1, storeName: '루메나', model: 'FAN STAND 3Z', kind: '탁상용 무선 선풍기' },

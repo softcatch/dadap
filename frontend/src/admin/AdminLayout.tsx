@@ -1,7 +1,7 @@
 import { App, Badge, Button, ConfigProvider, Result, Spin, Tag } from 'antd'
 import koKR from 'antd/locale/ko_KR'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import { api, ApiError, type Me } from '../api'
 import { ROLE_LABEL } from './util'
 import './admin.css'
@@ -23,12 +23,18 @@ export default function AdminLayout() {
   )
 }
 
+/** /admin 첫 화면: 수리 담당자는 수리, 나머지는 문의함. */
+export function AdminHome() {
+  const me = useOutletContext<Me>()
+  return <Navigate to={me.role === 'TECH' ? '/admin/repairs' : '/admin/inbox'} replace />
+}
+
 function Shell({ me }: { me: Me }) {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const qc = useQueryClient()
   const { message } = App.useApp()
-  const stats = useQuery({ queryKey: ['stats'], queryFn: api.stats, refetchInterval: 30000 })
+  const stats = useQuery({ queryKey: ['stats'], queryFn: api.stats, refetchInterval: 30000, enabled: me.role !== 'TECH' })
 
   const logout = async () => {
     try {
@@ -43,9 +49,10 @@ function Shell({ me }: { me: Me }) {
       <aside className="adm-side">
         <div className="adm-logo">다<span>답</span> <Tag>관리자</Tag></div>
         <nav className="adm-nav">
-          <Link to="/admin/inbox" className={pathname.startsWith('/admin/knowledge') ? '' : 'on'}>
+          {me.role !== 'TECH' && <Link to="/admin/inbox" className={/^\/admin\/(inbox|inquiries)/.test(pathname) ? 'on' : ''}>
             문의함 <Badge count={stats.data?.open} color="#f04452" />
-          </Link>
+          </Link>}
+          {me.role !== 'AGENT' && <Link to="/admin/repairs" className={pathname.startsWith('/admin/repairs') ? 'on' : ''}>수리 · 재고</Link>}
           {me.role === 'ADMIN' && <Link to="/admin/knowledge" className={pathname.startsWith('/admin/knowledge') ? 'on' : ''}>지식창고</Link>}
         </nav>
         <div className="adm-user">
@@ -53,7 +60,7 @@ function Shell({ me }: { me: Me }) {
           <Button size="small" type="text" onClick={logout}>로그아웃</Button>
         </div>
       </aside>
-      <main className="adm-main"><Outlet context={me} /></main>
+      <main className="adm-main">{me.role === 'TECH' && !pathname.startsWith('/admin/repairs') ? <Navigate to="/admin/repairs" replace /> : <Outlet context={me} />}</main>
     </div>
   )
 }

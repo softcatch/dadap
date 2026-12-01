@@ -16,7 +16,7 @@ export default function LoginPage() {
     onSuccess: me => {
       qc.clear()
       qc.setQueryData(['me'], me)
-      navigate(me.role === 'CUSTOMER' ? '/inquiries' : '/admin/inbox', { replace: true })
+      navigate(me.role === 'CUSTOMER' ? '/inquiries' : '/admin', { replace: true })
     },
   })
   const submit = (e: FormEvent) => { e.preventDefault(); login.mutate() }
@@ -39,7 +39,7 @@ export default function LoginPage() {
         </p>}
         <button className="btn block" disabled={login.isPending}>{login.isPending ? '로그인 중…' : '로그인'}</button>
       </form>
-      <p className="hint" style={{ marginTop: 16, textAlign: 'center' }}>시연 계정: customer1 / agent1 / admin1 · 비밀번호 pass1234</p>
+      <p className="hint" style={{ marginTop: 16, textAlign: 'center' }}>시연 계정: customer1 / agent1 / tech1 / admin1 · 비밀번호 pass1234</p>
     </div>
   )
 }
