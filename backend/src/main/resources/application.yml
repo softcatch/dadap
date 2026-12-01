@@ -28,6 +28,8 @@ dadap:
   seed-password: ${SEED_PASSWORD:pass1234}
   knowledge-seed-dir: ${KNOWLEDGE_SEED_DIR:../knowledge}
 
+logging.pattern.correlation: "[%X{requestId:-}] "
+
 # 관리 포트는 compose 안에서만 쓴다(외부에 열지 않는다)
 management:
   server.port: ${MANAGEMENT_PORT:8081}
