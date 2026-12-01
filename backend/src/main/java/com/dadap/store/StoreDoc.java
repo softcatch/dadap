@@ -26,6 +26,7 @@ record StoreDoc(String code, String name, List<ProductRow> products, List<Policy
     private static final Pattern SKU = Pattern.compile("(?:products/|· )(\\d{6,})");
     private static final Pattern LINK = Pattern.compile("\\[([^]]+)]\\((https?://[^)\\s]+)\\)");
     private static final Pattern DATE = Pattern.compile("20\\d\\d-\\d\\d-\\d\\d");
+    private static final Pattern CHECKED = Pattern.compile("확인일 (20\\d\\d-\\d\\d-\\d\\d)");
     private static final String BOTH = "두 모델";
 
     // ---- 스토어 파일 ----
@@ -217,8 +218,8 @@ record StoreDoc(String code, String name, List<ProductRow> products, List<Policy
             SourceRef last = null;
             while (m.find()) {
                 SourceRef known = byUrl.get(m.group(2));
-                var d = DATE.matcher(paragraph);
-                LocalDate on = d.find() ? LocalDate.parse(d.group()) : fileDate.orElseThrow(() -> new IllegalArgumentException("확인일이 없습니다"));
+                var d = CHECKED.matcher(paragraph);   // 글의 게시일이 아니라 우리가 확인한 날
+                LocalDate on = d.find() ? LocalDate.parse(d.group(1)) : fileDate.orElseThrow(() -> new IllegalArgumentException("확인일이 없습니다"));
                 last = known != null ? known : new SourceRef(null, m.group(1), on, m.group(2));
             }
             if (last == null) throw new IllegalArgumentException("출처 링크가 없습니다: " + paragraph);

@@ -33,6 +33,7 @@ class StoreDocTest {
         assertThat(p.get("CU-WARRANTY").models()).containsExactlyInAnyOrder("CRP-LHTR0610FW", "CRP-JHP0610FG");
         assertThat(p.get("CU-JHP-ORDER").channel()).isEqualTo(Channel.OFFICIAL_MALL);
         assertThat(p.get("LG-MX-BT").variant()).isEqualTo("Bluetooth 에디션");
+        assertThat(p.get("LUMENA-FAN-STAND-3Z-4-1").source().checkedOn()).isEqualTo("2026-12-01");   // 게시일 2024-02-26이 아니다
         assertThat(p.get("NP-RETURN").models()).isEmpty();
     }
 
