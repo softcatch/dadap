@@ -54,13 +54,14 @@ docker compose up -d --build    # 화면 http://localhost:3000 · Grafana http:/
 | O1·O2 | 한 번에 실행, 상태 확인·재시작 | 앱 강제 종료 → 자동 재시작, DB 정지 → 70초에 unhealthy |
 | O3·O4 | 지표 4종, KPI 3개 | Grafana, `KpiTest` |
 | O5 | 요청 번호 추적 | `RequestIdTest` |
+| D1 | 시연 순서 15장면 재현 | `demo/shots.sh` |
 | O6 | 5xx 경보 | DB를 멈춰 확인: 101초에 발생, 복구 61초 뒤 해제 |
 
 ## 테스트
 
 | 범위 | 도구 | 개수 | 실행 |
 | --- | --- | --- | --- |
-| 서버 | JUnit 5 · MockMvc · Testcontainers(Oracle Free) | 123 | `cd backend && ./gradlew test` |
+| 서버 | JUnit 5 · MockMvc · Testcontainers(Oracle Free) | 124 | `cd backend && ./gradlew test` |
 | 화면 | Vitest · Testing Library | 42 | `cd frontend && npm test` |
 | 실행 중인 스택 전체 흐름 | Playwright | 9 | `cd e2e && npx playwright test` |
 
