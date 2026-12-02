@@ -69,7 +69,7 @@ function Knowledge() {
 
   return (
     <>
-      <div className="adm-head"><h1>지식창고</h1><Button type="primary" onClick={() => setOpen(true)}>+ 문서 올리기</Button></div>
+      <div className="adm-head"><h1>근거 문서</h1><Button type="primary" onClick={() => setOpen(true)}>+ 문서 올리기</Button></div>
       <p className="adm-muted" style={{ marginBottom: 16 }}>AI가 답변 초안을 쓸 때 근거로 쓰는 정책 문서예요. 문서를 올리면 조각으로 나눠 색인해요.</p>
       {docs.error && <Alert type="error" title={docs.error.message} style={{ marginBottom: 12 }} />}
       <Table<KnowledgeDoc> rowKey="id" columns={columns} dataSource={docs.data} loading={docs.isPending} pagination={false} scroll={{ x: 680 }} />

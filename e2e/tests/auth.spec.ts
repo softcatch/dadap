@@ -13,16 +13,16 @@ test.describe('역할별 접근', () => {
     await expect(page).toHaveURL(/\/inquiries$/)
   })
 
-  test('agent1 사이드바에는 지식창고가 없다', async ({ browser }) => {
+  test('agent1 사이드바에는 근거 문서가 없다', async ({ browser }) => {
     const page = await loginAs(browser, 'agent1')
     await expect(page).toHaveURL(/\/admin\/inbox/)
     await expect(page.getByRole('link', { name: /문의함/ })).toBeVisible()
-    await expect(page.getByRole('link', { name: '지식창고' })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: '근거 문서' })).toHaveCount(0)
   })
 
-  test('admin1 사이드바에는 지식창고가 있다', async ({ browser }) => {
+  test('admin1 사이드바에는 근거 문서가 있다', async ({ browser }) => {
     const page = await loginAs(browser, 'admin1')
-    await expect(page.getByRole('link', { name: '지식창고' })).toBeVisible()
+    await expect(page.getByRole('link', { name: '근거 문서' })).toBeVisible()
   })
 })
 

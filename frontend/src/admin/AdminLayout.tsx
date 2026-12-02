@@ -51,7 +51,7 @@ function Shell({ me }: { me: Me }) {
           <Link to="/admin/inbox" className={/^\/admin\/(inbox|inquiries)/.test(pathname) ? 'on' : ''}>
             문의함 <Badge count={stats.data?.open} color="#f04452" />
           </Link>
-          {me.role === 'ADMIN' && <Link to="/admin/knowledge" className={pathname.startsWith('/admin/knowledge') ? 'on' : ''}>지식창고</Link>}
+          {me.role === 'ADMIN' && <Link to="/admin/knowledge" className={pathname.startsWith('/admin/knowledge') ? 'on' : ''}>근거 문서</Link>}
         </nav>
         <div className="adm-user">
           <b>{me.username}</b>

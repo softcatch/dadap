@@ -2,11 +2,11 @@ import { expect, test } from '@playwright/test'
 import { confirmPopup, loginAs } from './login'
 
 // 업로드 시 임베딩 API를 1회 호출한다.
-test('지식창고: admin1이 .md 업로드 → 목록 확인 → 삭제', async ({ browser }) => {
+test('근거 문서: admin1이 .md 업로드 → 목록 확인 → 삭제', async ({ browser }) => {
   const title = `E2E 테스트 문서 ${Date.now()}`
   const page = await loginAs(browser, 'admin1')
-  await page.getByRole('link', { name: '지식창고' }).click()
-  await expect(page.getByRole('heading', { name: '지식창고' })).toBeVisible()
+  await page.getByRole('link', { name: '근거 문서' }).click()
+  await expect(page.getByRole('heading', { name: '근거 문서' })).toBeVisible()
 
   await page.getByRole('button', { name: '+ 문서 올리기' }).click()
   const modal = page.getByRole('dialog', { name: '문서 올리기' })
@@ -28,6 +28,6 @@ test('지식창고: admin1이 .md 업로드 → 목록 확인 → 삭제', async
   await confirmPopup(page)
   await expect(row).toHaveCount(0)
   await page.reload()
-  await expect(page.getByRole('heading', { name: '지식창고' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '근거 문서' })).toBeVisible()
   await expect(page.getByRole('row').filter({ hasText: title })).toHaveCount(0)
 })

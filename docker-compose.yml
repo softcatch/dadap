@@ -25,7 +25,7 @@ services:
       OPENAI_CHAT_MODEL: ${OPENAI_CHAT_MODEL:-gpt-6-luna}
       SEED_PASSWORD: ${SEED_PASSWORD:-pass1234}
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}   # fake-ai = OpenAI 키 없이 시연
-      KNOWLEDGE_SEED_DIR: /knowledge   # 지식창고가 비어 있으면 시작할 때 자동 등록
+      KNOWLEDGE_SEED_DIR: /knowledge   # 근거 문서가 비어 있으면 시작할 때 자동 등록
     volumes: ["./knowledge:/knowledge:ro"]
     depends_on:
       oracle: { condition: service_healthy }

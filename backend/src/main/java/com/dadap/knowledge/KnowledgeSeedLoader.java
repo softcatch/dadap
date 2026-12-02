@@ -53,7 +53,7 @@ public class KnowledgeSeedLoader implements ApplicationRunner {
         }
         if (files.isEmpty()) return;
         if ("missing".equals(apiKey)) {
-            log.warn("OPENAI_API_KEY가 없어 지식창고 시드 {}건을 건너뜁니다", files.size());
+            log.warn("OPENAI_API_KEY가 없어 근거 문서 시드 {}건을 건너뜁니다", files.size());
             return;
         }
         try {
@@ -61,7 +61,7 @@ public class KnowledgeSeedLoader implements ApplicationRunner {
             for (KnowledgeDoc d : existing) if (FICTION.equals(d.sourceUrl)) service.delete(d.id);   // 예전에 등록한 가상 정책
             for (Path f : files) sync(f.getFileName().toString(), Files.readString(f), existing);
         } catch (RuntimeException e) {
-            log.error("지식창고 시드를 중단합니다: {}", e.getClass().getSimpleName());
+            log.error("근거 문서 시드를 중단합니다: {}", e.getClass().getSimpleName());
         }
     }
 
@@ -81,7 +81,7 @@ public class KnowledgeSeedLoader implements ApplicationRunner {
         doc.hash = hash;
         repo.save(doc);
         for (KnowledgeDoc d : old) service.delete(d.id);   // 새 조각을 넣은 뒤에 지워 빈 틈을 없앤다
-        log.info("지식창고 시드 등록: {} ({}조각)", doc.title, doc.chunkCount);
+        log.info("근거 문서 시드 등록: {} ({}조각)", doc.title, doc.chunkCount);
     }
 
     private static String find(Pattern p, String text, String fallback) {
