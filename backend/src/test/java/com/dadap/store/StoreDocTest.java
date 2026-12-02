@@ -36,6 +36,7 @@ class StoreDocTest {
         assertThat(p.get("LUMENA-FAN-STAND-3Z-4-1").source().checkedOn()).isEqualTo("2026-12-01");   // 게시일 2024-02-26이 아니다
         assertThat(p.get("NP-RETURN").models()).isEmpty();
         assertThat(p.values()).noneMatch(r -> StoreDoc.UNVERIFIED.contains(r.topic()));
+        assertThat(p.get("DELL-NAVER-13735012826").text()).contains("P714265", "교환 운임: 12,000원");   // 대체 판매처 상세
     }
 
     @Test
