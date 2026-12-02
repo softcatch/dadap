@@ -22,7 +22,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import org.slf4j.Logger;
@@ -171,12 +170,10 @@ class InquiryService {
         }
     }
 
-    /** 같은 상품에 실제로 보낸 답변 중 최근 3건을 초안 근거로 쓴다. 전부 읽어 메모리에서 자른다(→ InquiryRepository 주석). */
+    /** 같은 상품에 실제로 보낸 답변 중 최근 3건을 초안 근거로 쓴다. 정렬·자르기는 DB가 인덱스로 한다. */
     private List<Evidence> pastAnswers(Product p) {
         if (p == null) return List.of();
-        return repo.findByProductIdAndStatus(p.id, InquiryStatus.ANSWERED).stream()
-                .sorted(Comparator.comparing((Inquiry a) -> a.answeredAt).reversed())
-                .limit(3)
+        return repo.findTop3ByProductIdAndStatusOrderByAnsweredAtDesc(p.id, InquiryStatus.ANSWERED).stream()
                 .map(a -> new Evidence(null, "같은 상품 과거 답변", LocalDate.ofInstant(a.answeredAt, SEOUL).toString(), a.answer, null, null, null))
                 .toList();
     }
