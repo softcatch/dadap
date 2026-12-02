@@ -516,6 +516,55 @@
      "legendFormat": "서버 시작 후 평균"
     }
    ]
+  },
+  {
+   "id": 12,
+   "type": "timeseries",
+   "title": "포화도 · 힙 메모리",
+   "description": "",
+   "gridPos": {
+    "x": 0,
+    "y": 21,
+    "w": 8,
+    "h": 7
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes",
+     "min": 0,
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "showPoints": "never"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (instance) (jvm_memory_used_bytes{area=\"heap\"})",
+     "legendFormat": "사용 {{instance}}"
+    },
+    {
+     "refId": "B",
+     "expr": "sum by (instance) (jvm_memory_max_bytes{area=\"heap\"})",
+     "legendFormat": "최대 {{instance}}"
+    }
+   ]
   }
  ]
 }

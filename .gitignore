@@ -15,3 +15,4 @@ knowledge/sample-inquiries.md
 # 부하 재현용 시드 SQL과 Grafana 캡처(포트폴리오 자료)는 로컬에만
 loadtest/*.sql
 loadtest/screenshots/
+loadtest/results/
