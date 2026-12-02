@@ -3,5 +3,5 @@
 set -e
 DEMO=$(cd "$(dirname "$0")" && pwd)
 trap "$DEMO/stop.sh" EXIT
-"$DEMO/start.sh"
+NO_SEED=1 "$DEMO/start.sh"
 cd "$DEMO/../e2e" && npx playwright test -c demo.config.ts

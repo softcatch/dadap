@@ -38,7 +38,7 @@ docker compose up -d --build    # 화면 http://localhost:3000 · Grafana http:/
 ```
 
 - 시드 계정: `customer1` `customer2` / `agent1` / `admin1`, 비밀번호 `pass1234`. 고객마다 가상 주문 2~3건이 처음 시작할 때 들어갑니다(날짜는 그날 기준).
-- 예시 문의: `python3 demo/seed.py` — 고객마다 구매 전 1건·구매 후 2건(실제 LLM 6회). 다시 실행해도 겹치지 않습니다.
+- 시연 준비: `./demo/start.sh` — 빈 시연용 DB로 띄우고 예시 문의(고객마다 구매 전 1건·구매 후 2건, 실제 LLM 6회)까지 넣습니다. 끝나면 `./demo/stop.sh`로 원래 데이터로 돌아갑니다. 예시 문의만 다시 넣으려면 `python3 demo/seed.py`(겹치지 않음).
 - 상품명은 확인한 네이버 상품 화면이 있으면 그 화면으로 연결됩니다.
 - 시작할 때 `knowledge/`의 바뀐 문서만 다시 등록합니다. 스토어 문서가 하나라도 잘못되면 이전 내용을 유지합니다.
 - `monitoring/grafana`의 경보를 바꾸면 `docker compose restart grafana`로 반영합니다. 장애 대응은 [runbook.md](runbook.md).
