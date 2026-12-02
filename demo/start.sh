@@ -1,6 +1,6 @@
 #!/bin/sh
 # 시연용 DB 계정(dadap_demo)만 새로 만들고 앱을 그 계정으로 띄운 뒤 예시 문의 6건을 넣는다(실제 LLM 6회).
-# 원래 데이터(dadap)는 건드리지 않는다. NO_SEED=1이면 예시 문의를 넣지 않는다(E2E·촬영은 빈 화면에서 시작해야 한다).
+# 원래 데이터(dadap)는 건드리지 않는다. NO_SEED=1이면 예시 문의를 넣지 않는다(E2E는 기능 검사라 필요 없다).
 set -e
 cd "$(dirname "$0")/.."
 docker compose up -d --wait oracle

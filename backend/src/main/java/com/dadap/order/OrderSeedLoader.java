@@ -20,9 +20,9 @@ class OrderSeedLoader implements ApplicationRunner {
     private static final Object[][] SEED = {
         {"customer1", "루메나", "FAN STAND 3Z", 12, 10},          // 반품 7일은 지났고 14일은 남음
         {"customer1", "쿠쿠전자", "CRP-JHP0610FG", 245, 243},
-        {"customer2", "삼성전자", "갤럭시 S25", 5, 3},
-        {"customer2", "한국엡손", "L3210", 2, 1},
-        {"customer2", "소니코리아", "WH-1000XM4", 1, -1},
+        {"customer1", "삼성전자", "갤럭시 S25", 5, 3},
+        {"customer1", "한국엡손", "L3210", 2, 1},
+        {"customer2", "소니코리아", "WH-1000XM4", 1, -1},   // customer2는 문의 없이 배송 중 주문 하나만: 남의 문의가 안 보이는 것을 빈 화면으로
     };
 
     private final OrderRepository orders;

@@ -88,7 +88,7 @@ test('시연 순서', async ({ browser }) => {
   // ── 2막. 상담원: 근거를 보고 확정한다
   const agent = await loginAs(browser, 'agent1')
   await expect(agent.getByRole('row').filter({ hasText: '포장은 안 뜯었어요' })).toBeVisible()
-  await shot(agent, 'inbox', '상담원', '여러 스토어의 구매 전·후 문의를 문의함 한 곳에서 봅니다', agent.getByRole('row').filter({ hasText: '루메나' }), agent.getByRole('row').filter({ hasText: '쿠쿠전자' }))
+  await shot(agent, 'inbox', '상담원', '스토어 5곳의 구매 전·후 문의를 문의함 한 곳에서 봅니다', agent.getByRole('row').filter({ hasText: '루메나' }), agent.getByRole('row').filter({ hasText: '쿠쿠전자' }))
   await agent.getByRole('row').filter({ hasText: '포장은 안 뜯었어요' }).click()
   await expect(agent.getByRole('heading', { name: '근거 문서' })).toBeVisible()
   const src = (t: string) => agent.locator('.adm-src').filter({ hasText: t })
@@ -118,7 +118,7 @@ test('시연 순서', async ({ browser }) => {
   await expect(mine.locator('details')).not.toContainText(/\[\d+\]/)
   await shot(customer, 'answered', '고객', '확정된 답변만, 근거 번호 없이 깔끔하게 보입니다', mine.locator('details'))
 
-  // 다른 고객은 볼 수 없다 (화면이 비어 있어 영상에서는 확인만)
+  // 다른 고객은 볼 수 없다: customer1의 문의가 여러 건이어도 customer2 화면은 비어 있다
   const other = await loginAs(browser, 'customer2')
   await expect(other.getByText('아직 남긴 문의가 없어요.')).toBeVisible()
 

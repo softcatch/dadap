@@ -3,5 +3,5 @@
 set -e
 DEMO=$(cd "$(dirname "$0")" && pwd)
 trap "$DEMO/stop.sh" EXIT
-NO_SEED=1 "$DEMO/start.sh"
+"$DEMO/start.sh"   # 예시 문의 6건(customer1)까지 넣고 시작
 cd "$DEMO/../e2e" && npx playwright test -c demo.config.ts
