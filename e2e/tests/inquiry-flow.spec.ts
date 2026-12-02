@@ -8,12 +8,11 @@ const LANDLINE = '02-345-6789'
 const EMAIL = 'e2e.tester@example.com'
 const content = `${tag} 선풍기 날개가 부러졌어요. 수리는 어떻게 하나요? 연락은 ${PHONE}, ${LANDLINE} 이나 ${EMAIL} 로 주세요.`
 const edit = ` 추가 안내 ${tag}.`
-const PART = 'FAN STAND 3Z 날개 (가상)'
 
 test.setTimeout(120_000)
 
-// 시연 흐름 전체: 상품 문의 → 초안·근거 → 확정 → 수리 접수 → 입고·교체 완료
-test('문의 1건이 접수부터 부품 교체까지 끝난다', async ({ browser }) => {
+// 시연 흐름 전체: 상품 문의 → 초안·근거 → 확정 → 고객에게 답변
+test('문의 1건이 접수부터 답변까지 끝난다', async ({ browser }) => {
   // 1) 고객: 상품에서 문의 (스토어·모델 자동 입력)
   const customer = await loginAs(browser, 'customer1')
   await customer.getByRole('link', { name: '새 문의', exact: true }).click()
@@ -51,30 +50,6 @@ test('문의 1건이 접수부터 부품 교체까지 끝난다', async ({ brows
   await expect(details).toContainText(edit.trim())
   expect(await details.innerText()).not.toMatch(/\[\d+\]/)
 
-  // 4) 상담원: 그 스토어의 부품으로 수리 접수
-  await agent.getByRole('row').filter({ hasText: tag }).click()
-  await agent.getByRole('combobox', { name: '교체할 부품' }).click()
-  await agent.getByText(new RegExp(`^${PART.replace(/[()]/g, '\\$&')} · 재고`)).click()
-  await agent.getByRole('button', { name: '수리 접수' }).click()
-  await expect(agent.getByText('수리로 접수했습니다')).toBeVisible()
-  const inquiryId = agent.url().match(/\/(\d+)$/)![1]
-
-  // 5) 담당자: 1개 입고 후 교체 완료 → 재고는 처음과 같다
-  const tech = await loginAs(browser, 'tech1')
-  await expect(tech).toHaveURL(/\/admin\/repairs$/)
-  const stock = tech.getByRole('row').filter({ hasText: PART }).filter({ has: tech.getByRole('spinbutton') })
-  const qty = async () => Number((await stock.getByRole('cell').nth(2).innerText()).replace('없음', '0'))
-  await expect(stock).toHaveCount(1)
-  const before = await qty()
-  await tech.getByLabel(`${PART} 입고 수량`).fill('1')
-  await stock.getByRole('button', { name: /입\s*고/ }).click()
-  await expect.poll(qty).toBe(before + 1)
-  const repair = tech.getByRole('row').filter({ hasText: new RegExp(`#${inquiryId}(?!\\d)`) })
-  await repair.getByRole('button', { name: '교체 완료' }).click()
-  await confirmPopup(tech)
-  await expect(repair).toContainText('완료')
-  await expect(repair).toContainText('tech1')
-  await expect.poll(qty).toBe(before)
 })
 
 test('다른 고객에게는 보이지 않는다', async ({ browser }) => {

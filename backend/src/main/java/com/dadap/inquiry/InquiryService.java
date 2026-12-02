@@ -11,8 +11,6 @@ import com.dadap.inquiry.InquiryViews.InquiryRow;
 import com.dadap.inquiry.InquiryViews.InquiryView;
 import com.dadap.inquiry.InquiryViews.PageView;
 import com.dadap.inquiry.InquiryViews.Stats;
-import com.dadap.repair.RepairRepository;
-import com.dadap.repair.RepairViews.RepairView;
 import com.dadap.store.Product;
 import com.dadap.store.ProductRepository;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -46,11 +44,10 @@ class InquiryService {
     private final EvidenceFinder evidence;
     private final AiService ai;
     private final JsonMapper json;
-    private final RepairRepository repairs;
     private final MeterRegistry meters;
 
     InquiryService(InquiryRepository repo, ProductRepository products, Masker masker,
-                   EvidenceFinder evidence, AiService ai, JsonMapper json, RepairRepository repairs,
+                   EvidenceFinder evidence, AiService ai, JsonMapper json,
                    MeterRegistry meters) {
         this.repo = repo;
         this.products = products;
@@ -58,7 +55,6 @@ class InquiryService {
         this.evidence = evidence;
         this.ai = ai;
         this.json = json;
-        this.repairs = repairs;
         this.meters = meters;
     }
 
@@ -162,7 +158,7 @@ class InquiryService {
 
     private InquiryDetail detail(Inquiry i) {
         List<Citation> cs = i.citations == null ? List.of() : List.of(json.readValue(i.citations, Citation[].class));
-        return InquiryDetail.of(i, cs, repairs.findByInquiryId(i.id).map(RepairView::of).orElse(null));
+        return InquiryDetail.of(i, cs);
     }
 
     private Inquiry find(long id) {

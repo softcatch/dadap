@@ -1,12 +1,12 @@
 # 다답 (Dadap)
 
-**많은 문의에 다 답한다.** 여러 스토어의 상품 문의를 받아, 스토어 정책과 법령을 근거로 AI가 답변 초안을 쓰고, 상담원이 확정하고, 수리와 부품 재고까지 이어지는 시스템입니다.
+**많은 문의에 다 답한다.** 여러 스토어의 상품 문의를 받아, 스토어 정책과 법령을 근거로 AI가 답변 초안을 쓰고, 상담원이 확정해 답하는 문의 시스템입니다.
 
-| 고객 — 상품에서 문의 | 상담원 — 초안과 근거 | 담당자 — 수리·재고 | 운영 — 지표 |
-| --- | --- | --- | --- |
-| ![상품](screenshots/01-products.png) | ![초안](screenshots/02-agent-draft.png) | ![수리](screenshots/03-tech-repairs.png) | ![지표](screenshots/04-grafana.png) |
+| 고객 — 상품에서 문의 | 상담원 — 초안과 근거 | 운영 — 지표 |
+| --- | --- | --- |
+| ![상품](screenshots/01-products.png) | ![초안](screenshots/02-agent-draft.png) | ![지표](screenshots/04-grafana.png) |
 
-> 네이버·각 브랜드와 무관한 학습용 프로젝트입니다. 수리 접수와 부품 재고는 가상의 업무입니다.
+> 네이버·각 브랜드와 무관한 학습용 프로젝트입니다.
 
 ## 흐름
 
@@ -16,8 +16,7 @@
                 └─ 벡터   법령·분쟁해결기준 상위 4건 (실패하면 정책만)
   └─ LLM 1회 ─┬─ 성공 → 검토 대기 (초안 + 근거 + 출처 + 확인일)
               └─ 실패 → 직접 작성 대기 (문의는 반드시 저장)
-상담원: 고쳐서 확정 ─▶ 고객에게 공개 ─▶ 수리 접수
-담당자: 교체 완료 ─▶ 상태 + 재고 1개 차감 + 사용 이력 (한 트랜잭션), 재고가 없으면 보류
+상담원: 고쳐서 확정 ─▶ 고객에게 공개
 ```
 
 ## 구조
@@ -36,7 +35,7 @@ cp .env.example .env            # OPENAI_API_KEY 입력 (키 없이 시연하려
 docker compose up -d --build    # 화면 http://localhost:3000 · Grafana http://127.0.0.1:3011 (admin / admin)
 ```
 
-- 시드 계정: `customer1` `customer2` / `agent1` / `tech1` / `admin1`, 비밀번호 `pass1234`
+- 시드 계정: `customer1` `customer2` / `agent1` / `admin1`, 비밀번호 `pass1234`
 - 예시 문의: `python3 demo/seed.py` — 고객마다 다른 스토어·상품·문의 유형 3건씩(실제 LLM 6회). 다시 실행해도 겹치지 않습니다.
 - 상품명은 확인한 네이버 상품 화면이 있으면 그 화면으로 연결됩니다.
 - 시작할 때 `knowledge/`의 바뀐 문서만 다시 등록합니다. 스토어 문서가 하나라도 잘못되면 이전 내용을 유지합니다.
@@ -52,20 +51,19 @@ docker compose up -d --build    # 화면 http://localhost:3000 · Grafana http:/
 | F4 | 근거 번호 검증, 출처·확인일 | `OpenAiServiceTest` |
 | F5 | LLM이 실패해도 저장 | `InquiryApiTest`, `OpenAiCallTest` |
 | F6·F7 | 확정 전 숨김, 본인 문의만 | `InquiryApiTest` |
-| F8~F10 | 수리 접수, 완료·차감·이력, 입고 | `RepairApiTest` |
 | O1·O2 | 한 번에 실행, 상태 확인·재시작 | 앱 강제 종료 → 자동 재시작, DB 정지 → 70초에 unhealthy |
 | O3·O4 | 지표 4종, KPI 3개 | Grafana, `KpiTest` |
 | O5 | 요청 번호 추적 | `RequestIdTest` |
-| D1 | 시연 순서 15장면 재현 | `demo/shots.sh` |
+| D1 | 시연 순서 11장면 재현 | `demo/shots.sh` |
 | O6 | 5xx 경보 | DB를 멈춰 확인: 101초에 발생, 복구 61초 뒤 해제 |
 
 ## 테스트
 
 | 범위 | 도구 | 개수 | 실행 |
 | --- | --- | --- | --- |
-| 서버 | JUnit 5 · MockMvc · Testcontainers(Oracle Free) | 125 | `cd backend && ./gradlew test` |
-| 화면 | Vitest · Testing Library | 42 | `cd frontend && npm test` |
-| 실행 중인 스택 전체 흐름 | Playwright | 9 | `./demo/e2e.sh` (시연용 DB 계정에서 실행 후 원래 데이터로 복귀) |
+| 서버 | JUnit 5 · MockMvc · Testcontainers(Oracle Free) | 112 | `cd backend && ./gradlew test` |
+| 화면 | Vitest · Testing Library | 36 | `cd frontend && npm test` |
+| 실행 중인 스택 전체 흐름 | Playwright | 8 | `./demo/e2e.sh` (시연용 DB 계정에서 실행 후 원래 데이터로 복귀) |
 
 E2E만 실제 OpenAI를 호출합니다(실행 1회당 문의 1건). 서버 테스트는 외부 API를 부르지 않습니다.
 
@@ -88,6 +86,5 @@ E2E만 실제 OpenAI를 호출합니다(실행 1회당 문의 1건). 서버 테�
 | --- | --- | --- |
 | AI 처리를 요청 안에서 동기로 실행 (접수 응답 약 4~7초) | 동시 접수가 늘면 요청 스레드가 묶임 | 큐 기반 비동기 처리, 전후 수치 측정 |
 | 고객 화면 30초 폴링 | 헛요청, 감지 지연 | 측정 후 SSE 푸시 + 서버 간 알림 |
-| 시드 계정 5개 (메모리) | 회원가입 없음 | DB 사용자 테이블 |
-| 상담원·담당자가 모든 스토어를 봄 | 스토어 간 정보 노출 | 스토어별 접근권한 + 열람 기록 |
-| 재고 차감은 순차 실행만 보장 | 동시에 완료하면 재고보다 많이 완료될 수 있음 | 재현 후 조건부 UPDATE |
+| 시드 계정 4개 (메모리) | 회원가입 없음 | DB 사용자 테이블 |
+| 상담원이 모든 스토어를 봄 | 스토어 간 정보 노출 | 스토어별 접근권한 + 열람 기록 |

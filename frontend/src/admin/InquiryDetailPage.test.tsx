@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api, type InquiryDetail } from '../api'
-import { detail, parts, repairs, rowsPage, stats } from '../fixtures'
+import { detail, rowsPage, stats } from '../fixtures'
 import { renderAt } from '../test-utils'
 
 const open = (d: Partial<InquiryDetail>) => {
@@ -62,20 +62,4 @@ describe('문의 상세', () => {
     expect(screen.queryByRole('button', { name: '발송' })).toBeNull()
   })
 
-  it('확정한 문의는 그 스토어의 부품만 골라 수리로 접수한다', async () => {
-    vi.spyOn(api, 'parts').mockResolvedValue(parts)
-    const receive = vi.spyOn(api, 'receiveRepair').mockResolvedValue(repairs[0])
-    open({ status: 'ANSWERED', answer: '답변' })
-    await userEvent.click(await screen.findByRole('combobox', { name: '교체할 부품' }))
-    expect(screen.queryByText(/6인용 내솥/)).toBeNull()
-    await userEvent.click(await screen.findByText('FAN STAND 3Z 날개 (가상) · 재고 10'))
-    await userEvent.click(screen.getByRole('button', { name: '수리 접수' }))
-    await waitFor(() => expect(receive).toHaveBeenCalledWith(101, 1))
-  })
-
-  it('이미 접수한 문의는 수리 상태만 보여 준다', async () => {
-    open({ status: 'ANSWERED', answer: '답변', repair: repairs[0] })
-    expect(await screen.findByText('접수')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: '수리 접수' })).toBeNull()
-  })
 })

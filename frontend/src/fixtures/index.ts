@@ -1,8 +1,8 @@
 // 서버 없이 화면을 만들 때 쓰는 예시 데이터. 시안(design/mockup.html)의 내용과 같다. 모든 데이터는 가상.
-import type { Inquiry, InquiryDetail, KnowledgeDoc, Me, Page, InquiryRow, Part, Product, Repair, Stats } from '../api'
+import type { Inquiry, InquiryDetail, KnowledgeDoc, Me, Page, InquiryRow, Product, Stats } from '../api'
 
 export const me = (username: string): Me =>
-  ({ username, role: username.startsWith('admin') ? 'ADMIN' : username.startsWith('agent') ? 'AGENT' : username.startsWith('tech') ? 'TECH' : 'CUSTOMER' })
+  ({ username, role: username.startsWith('admin') ? 'ADMIN' : username.startsWith('agent') ? 'AGENT' : 'CUSTOMER' })
 
 export const products: Product[] = [
   { id: 1, storeId: 1, storeName: '루메나', model: 'FAN STAND 3Z', kind: '탁상용 무선 선풍기', url: 'https://brand.naver.com/lumena/products/8472530106' },
@@ -10,14 +10,6 @@ export const products: Product[] = [
   { id: 3, storeId: 2, storeName: '쿠쿠전자', model: 'CRP-JHP0610FG', kind: '6인용 IH 밥솥' },
 ]
 
-export const parts: Part[] = [
-  { id: 1, storeId: 1, storeName: '루메나', name: 'FAN STAND 3Z 날개 (가상)', qty: 10 },
-  { id: 2, storeId: 2, storeName: '쿠쿠전자', name: '6인용 내솥 (가상)', qty: 0 },
-]
-export const repairs: Repair[] = [
-  { id: 1, inquiryId: 101, storeName: '루메나', model: 'FAN STAND 3Z', partId: 1, partName: 'FAN STAND 3Z 날개 (가상)', status: 'RECEIVED', completedBy: null, completedAt: null, createdAt: '2026-12-01T01:00:00Z' },
-  { id: 2, inquiryId: 103, storeName: '쿠쿠전자', model: 'CRP-JHP0610FG', partId: 2, partName: '6인용 내솥 (가상)', status: 'WAITING_PART', completedBy: null, completedAt: null, createdAt: '2026-12-01T02:00:00Z' },
-]
 
 export const inquiries: Inquiry[] = [
   { id: 101, storeName: '루메나', model: 'FAN STAND 3Z', orderNo: '20261126-004821', status: 'ANSWERED',
@@ -44,7 +36,7 @@ export const stats: Stats = { receivedToday: 142, open: 18, answeredToday: 97, a
 
 export const detail: InquiryDetail = {
   ...inquiries[0], status: 'NEEDS_REVIEW', answer: null, answeredAt: null, answeredBy: null,
-  storeId: 1, repair: null, askItems: '날개 파손·반품 기한', customer: 'customer1', maskedCount: 1, aiModel: 'gpt-6-luna', aiLatencyMs: 1800,
+  storeId: 1, askItems: '날개 파손·반품 기한', customer: 'customer1', maskedCount: 1, aiModel: 'gpt-6-luna', aiLatencyMs: 1800,
   draft: "안녕하세요, 고객님. 택과 포장이 그대로라면 수령 후 7일 이내 반품이 가능합니다[1]. 단순 변심 반품은 왕복 배송비 6,000원이 환불 금액에서 차감됩니다[2]. 마이페이지 > 주문내역에서 '반품 신청'을 눌러 주세요.",
   citations: [
     { no: 1, code: 'P7', title: '상품별 정책', section: null, snippet: '단순 변심은 상품 수령 후 7일 이내에 요청할 수 있다',

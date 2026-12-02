@@ -3,8 +3,7 @@ import { mkdirSync } from 'node:fs'
 import { confirmPopup, loginAs } from '../tests/login'
 
 const OUT = '../demo/screenshots'
-const TOTAL = 15
-const PART = 'FAN STAND 3Z 안전망 (가상)' // 재고 0 → 보류 → 입고 → 완료를 보여 주는 부품
+const TOTAL = 11
 const Q1 = '날개가 부러졌어요. 수리 방법과 비용이 궁금해요. 연락은 010-2345-6789나 02-345-6789로 주세요. 주문번호 20261126-004821'
 const Q2 = '받은 지 10일 됐는데 단순 변심 반품 되나요? 포장은 안 뜯었어요'
 const Q3 = '다른 6인용 모델의 내솥을 같이 써도 되나요?'
@@ -112,37 +111,6 @@ test('시연 순서', async ({ browser }) => {
   await expect(mine).toContainText('답변 완료')
   await expect(mine.locator('details')).not.toContainText(/\[\d+\]/)
   await shot(customer, 'answered', '고객', '확정된 답변만, 근거 번호 없이 깔끔하게 보입니다', mine.locator('details'))
-
-  // ── 3막. 수리와 재고: 답변에서 끝나지 않는다
-  await agent.goto('/admin/inbox?status=ANSWERED')
-  await agent.getByRole('row').filter({ hasText: '날개가 부러졌어요' }).click()
-  const inquiryId = agent.url().match(/\/(\d+)$/)![1]
-  await agent.getByRole('combobox', { name: '교체할 부품' }).click()
-  await agent.getByText(`${PART} · 재고 0`).click()
-  const receive = agent.getByRole('button', { name: '수리 접수' })
-  await shot(agent, 'repair', '상담원', '확정한 문의를 그대로 수리로 접수합니다', agent.locator('.ant-card').filter({ has: receive }))
-  await receive.click()
-  await expect(agent.getByText('수리로 접수했습니다')).toBeVisible()
-
-  const tech = await loginAs(browser, 'tech1')
-  const repair = tech.getByRole('row').filter({ hasText: new RegExp(`#${inquiryId}(?!\\d)`) })
-  const stock = tech.getByRole('row').filter({ hasText: PART }).filter({ has: tech.getByRole('spinbutton') })
-  await repair.getByRole('button', { name: '교체 완료' }).click()
-  await confirmPopup(tech)
-  await expect(tech.getByText('재고가 없어 완료를 보류했습니다')).toBeVisible()
-  await expect(repair).toContainText('부품 대기')
-  await shot(tech, 'no-stock', '담당자', '재고가 없으면 완료되지 않고 보류됩니다', repair, stock)
-  await quiet(tech)
-  await tech.getByLabel(`${PART} 입고 수량`).fill('1')
-  await stock.getByRole('button', { name: /입\s*고/ }).click()
-  await expect(stock.getByRole('cell').nth(2)).toHaveText('1')
-  await shot(tech, 'receipt', '담당자', '입고하면 수량과 이력이 함께 남습니다', stock)
-  await quiet(tech)
-  await repair.getByRole('button', { name: '교체 완료' }).click()
-  await confirmPopup(tech)
-  await expect(repair).toContainText('tech1')
-  await expect(stock.getByRole('cell').nth(2)).toHaveText('없음')
-  await shot(tech, 'completed', '담당자', '완료·재고 차감·사용 이력이 한 번에 반영됩니다', repair, stock)
 
   // 다른 고객은 볼 수 없다 (화면이 비어 있어 영상에서는 확인만)
   const other = await loginAs(browser, 'customer2')

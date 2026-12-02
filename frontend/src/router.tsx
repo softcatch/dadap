@@ -7,7 +7,6 @@ import MyInquiriesPage from './customer/MyInquiriesPage'
 import AdminLayout, { AdminHome } from './admin/AdminLayout'
 import InboxPage from './admin/InboxPage'
 import InquiryDetailPage from './admin/InquiryDetailPage'
-import RepairsPage from './admin/RepairsPage'
 import KnowledgePage from './admin/KnowledgePage'
 
 export const router = createBrowserRouter([
@@ -21,7 +20,6 @@ export const router = createBrowserRouter([
       { index: true, element: <AdminHome /> },
       { path: 'inbox', element: <InboxPage /> },
       { path: 'inquiries/:id', element: <InquiryDetailPage /> },
-      { path: 'repairs', element: <RepairsPage /> },
       { path: 'knowledge', element: <KnowledgePage /> },
     ],
   },

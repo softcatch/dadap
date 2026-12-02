@@ -5,7 +5,6 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api, type InquiryDetail } from '../api'
 import { fmt, stripCitations } from './util'
 import { StatusTag } from './ui'
-import RepairCard from './RepairCard'
 
 // 라우트 파라미터가 바뀌면 편집 중인 초안 상태도 새로 시작하도록 key로 다시 마운트.
 export default function InquiryDetailPage() {
@@ -68,7 +67,6 @@ function Detail({ id }: { id: number }) {
           <Card title="보낸 답변" extra={<span className="adm-muted">{d.answeredBy ?? '—'} · {d.answeredAt && fmt(d.answeredAt)}</span>}>
             <p className="adm-body">{d.answer}</p>
           </Card>
-          <RepairCard d={d} />
           </div>
         ) : (
           <Card title="답변 초안" extra={

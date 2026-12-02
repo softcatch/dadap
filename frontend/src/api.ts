@@ -4,7 +4,7 @@ import * as fx from './fixtures'
 
 export type Category = 'DELIVERY' | 'RETURN' | 'PAYMENT' | 'PRODUCT' | 'ACCOUNT' | 'ETC'
 export type Status = 'NEEDS_REVIEW' | 'NEEDS_MANUAL' | 'ANSWERED'
-export type Role = 'CUSTOMER' | 'AGENT' | 'TECH' | 'ADMIN'
+export type Role = 'CUSTOMER' | 'AGENT' | 'ADMIN'
 export type Me = { username: string; role: Role }
 export type Product = { id: number; storeId: number; storeName: string; model: string; kind: string | null; url?: string | null }
 export type Inquiry = {
@@ -21,14 +21,8 @@ export type Citation = { no: number; code: string | null; title: string; section
 export type InquiryDetail = Inquiry & {
   askItems: string | null; customer: string; maskedCount: number
   draft: string | null; citations: Citation[]; aiModel: string | null; aiLatencyMs: number | null; answeredBy: string | null
-  storeId: number | null; repair: Repair | null
+  storeId: number | null
 }
-export type RepairStatus = 'RECEIVED' | 'WAITING_PART' | 'COMPLETED'
-export type Repair = {
-  id: number; inquiryId: number; storeName: string; model: string | null; partId: number; partName: string; status: RepairStatus
-  completedBy: string | null; completedAt: string | null; createdAt: string
-}
-export type Part = { id: number; storeId: number; storeName: string; name: string; qty: number }
 export type Stats = { receivedToday: number; open: number; answeredToday: number; avgFirstResponseMinutes: number | null }
 export type KnowledgeDoc = {
   id: number; title: string; category: Category | null; sourceUrl: string | null; chunkCount: number; createdAt: string
@@ -40,7 +34,6 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   DELIVERY: '배송', RETURN: '환불·반품', PAYMENT: '결제', PRODUCT: '상품', ACCOUNT: '회원', ETC: '기타',
 }
 export const STATUS_LABEL: Record<Status, string> = { NEEDS_REVIEW: '검토 대기', NEEDS_MANUAL: '직접 작성 대기', ANSWERED: '답변 완료' }
-export const REPAIR_LABEL: Record<RepairStatus, string> = { RECEIVED: '접수', WAITING_PART: '부품 대기', COMPLETED: '완료' }
 export const customerStatusLabel = (s: Status) => (s === 'ANSWERED' ? '답변 완료' : '확인 중')
 
 const FIXTURES = import.meta.env.VITE_FIXTURES === 'true'
@@ -85,12 +78,6 @@ export const api = {
   answer: (id: number, answer: string) =>
     FIXTURES ? fake({ ...fx.detail, status: 'ANSWERED' as Status, answer }) : http<InquiryDetail>(`/api/admin/inquiries/${id}/answer`, json('POST', { answer })),
 
-  parts: () => FIXTURES ? fake(fx.parts) : http<Part[]>('/api/parts'),
-  repairs: () => FIXTURES ? fake(fx.repairs) : http<Repair[]>('/api/repairs'),
-  completeRepair: (id: number) => FIXTURES ? fake(fx.repairs[0]) : http<Repair>(`/api/repairs/${id}/complete`, { method: 'POST' }),
-  receipt: (partId: number, qty: number, requestId: string) =>
-    FIXTURES ? fake(fx.parts[0]) : http<Part>(`/api/parts/${partId}/receipts`, json('POST', { qty, requestId })),
-  receiveRepair: (id: number, partId: number) => FIXTURES ? fake(fx.repairs[0]) : http<Repair>(`/api/admin/inquiries/${id}/repair`, json('POST', { partId })),
 
   knowledge: () => FIXTURES ? fake(fx.docs) : http<KnowledgeDoc[]>('/api/admin/knowledge'),
   uploadKnowledge: (form: FormData) => FIXTURES ? fake(fx.docs[0]) : http<KnowledgeDoc>('/api/admin/knowledge', { method: 'POST', body: form }),

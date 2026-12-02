@@ -18,7 +18,7 @@ public class MeController {
 
     static Me of(Authentication auth) {
         String role = auth.getAuthorities().stream().map(a -> a.getAuthority().replace("ROLE_", ""))
-                .filter(r -> r.equals("ADMIN") || r.equals("AGENT") || r.equals("TECH") || r.equals("CUSTOMER")).findFirst().orElse("CUSTOMER");
+                .filter(r -> r.equals("ADMIN") || r.equals("AGENT") || r.equals("CUSTOMER")).findFirst().orElse("CUSTOMER");
         return new Me(auth.getName(), role);
     }
 

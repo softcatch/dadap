@@ -1,7 +1,6 @@
 package com.dadap.inquiry;
 
 import com.dadap.ai.Citation;
-import com.dadap.repair.RepairViews.RepairView;
 import com.dadap.store.Product;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
@@ -40,11 +39,11 @@ final class InquiryViews {
     record InquiryDetail(Long id, String storeName, String model, String askItems, Long storeId, String orderNo, String content, InquiryStatus status,
                          String answer, Instant answeredAt, Instant createdAt,
                          String customer, int maskedCount, String draft,
-                         List<Citation> citations, String aiModel, Long aiLatencyMs, String answeredBy, RepairView repair) {
-        static InquiryDetail of(Inquiry i, List<Citation> citations, RepairView repair) {
+                         List<Citation> citations, String aiModel, Long aiLatencyMs, String answeredBy) {
+        static InquiryDetail of(Inquiry i, List<Citation> citations) {
             return new InquiryDetail(i.id, storeOf(i.product), modelOf(i.product), i.product == null ? null : i.product.askItems, i.storeId, i.orderNo, i.content, i.status, i.answer, i.answeredAt,
                     i.createdAt, i.customer, i.maskedCount, i.draft, citations, i.aiModel,
-                    i.aiLatencyMs, i.answeredBy, repair);
+                    i.aiLatencyMs, i.answeredBy);
         }
     }
 

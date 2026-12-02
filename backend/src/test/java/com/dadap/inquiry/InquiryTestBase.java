@@ -4,9 +4,6 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.dadap.repair.PartRepository;
-import com.dadap.repair.RepairRepository;
-import com.dadap.repair.StockMovementRepository;
 import com.dadap.store.Product;
 import com.dadap.store.ProductRepository;
 import com.dadap.support.IntegrationTest;
@@ -24,15 +21,9 @@ public abstract class InquiryTestBase extends IntegrationTest {
 
     @Autowired protected InquiryRepository repo;
     @Autowired protected ProductRepository products;
-    @Autowired protected PartRepository parts;
-    @Autowired protected RepairRepository repairs;
-    @Autowired protected StockMovementRepository movements;
 
     @BeforeEach
     protected void clean() {
-        movements.deleteAll();
-        repairs.deleteAll();
-        parts.deleteAll();
         repo.deleteAll();
     }
 
