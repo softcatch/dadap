@@ -33,7 +33,8 @@ test('문의 1건이 접수부터 답변까지 끝난다', async ({ browser }) =
   await agent.getByRole('row').filter({ hasText: tag }).click()
   await expect(agent.getByText('루메나 · FAN STAND 3Z')).toBeVisible()
   await expect(agent.getByText('개인정보 3건 마스킹됨')).toBeVisible()
-  await expect(agent.getByText(/수령 후 \d+일/)).toBeVisible()
+  // 초안(LLM)에도 "수령 후 N일"이 나올 수 있어 주문 정보 줄에서만 찾는다
+  await expect(agent.getByText(/^구매 후 · 주문 /)).toContainText(/수령 후 \d+일/)
   await expect(agent.locator('body')).not.toContainText(PHONE)
   await expect(agent.getByRole('heading', { name: '근거 문서' })).toBeVisible()
   await expect(agent.getByText(/확인일 \d{4}-\d{2}-\d{2}/).first()).toBeVisible()
