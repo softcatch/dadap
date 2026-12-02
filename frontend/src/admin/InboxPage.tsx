@@ -1,4 +1,4 @@
-import { Alert, Card, Input, Select, Statistic, Table } from 'antd'
+import { Alert, Card, Input, Select, Statistic, Table, Tag } from 'antd'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, STATUS_LABEL, type InquiryFilter, type InquiryRow, type Status } from '../api'
@@ -11,6 +11,7 @@ const STATUS_OPTIONS = [{ value: 'OPEN', label: '미처리' }, { value: 'ALL', l
 const columns = [
   { title: '접수', dataIndex: 'createdAt', width: 120, render: (v: string) => <span className="adm-muted">{fmt(v)}</span> },
   { title: '상태', dataIndex: 'status', width: 130, render: (v: Status) => <StatusTag s={v} /> },
+  { title: '구분', dataIndex: 'orderNo', width: 80, render: (v: string | null) => v ? <Tag color="blue">구매 후</Tag> : <Tag>구매 전</Tag> },
   { title: '스토어 · 모델', key: 'product', width: 190, ellipsis: true, render: (_: unknown, r: InquiryRow) => r.model ? `${r.storeName} · ${r.model}` : <span className="adm-muted">—</span> },
   { title: '내용', dataIndex: 'contentPreview', ellipsis: true },
   { title: '담당', dataIndex: 'assignee', width: 100, render: (v: string | null) => v ?? <span className="adm-muted">미배정</span> },

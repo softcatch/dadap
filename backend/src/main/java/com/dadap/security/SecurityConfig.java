@@ -30,7 +30,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/login").permitAll()
                 .requestMatchers("/api/admin/knowledge/**").hasRole("ADMIN")
                 .requestMatchers("/api/admin/**").hasRole("AGENT")
-                .requestMatchers("/api/inquiries/**").hasRole("CUSTOMER")
+                .requestMatchers("/api/inquiries/**", "/api/orders/**").hasRole("CUSTOMER")
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().permitAll())
             .formLogin(f -> f

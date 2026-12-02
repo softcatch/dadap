@@ -91,7 +91,7 @@ class OpenAiCallTest extends IntegrationTest {
         mode = "ok";
         String id = com.jayway.jsonpath.JsonPath.read(ask().andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("NEEDS_REVIEW"))
                 .andReturn().getResponse().getContentAsString(), "$.id").toString();
-        assertThat(CHAT).singleElement().asString().contains("단순 변심은 7일 이내다", "단순 변심은 14일 이내다", "알파 FAN 1").doesNotContain("010-1234-5678", "알파몰 주문");
+        assertThat(CHAT).singleElement().asString().contains("단순 변심은 7일 이내다", "단순 변심은 14일 이내다", "알파 FAN 1", "<주문>없음 (구매 전 문의)</주문>").doesNotContain("010-1234-5678", "알파몰 주문");
         mvc.perform(get("/api/admin/inquiries/" + id).with(user("agent1").roles("AGENT")))
                 .andExpect(jsonPath("$.draft").value("반품은 7일 이내입니다[1]. 없는 근거."))
                 .andExpect(jsonPath("$.citations.length()").value(1));

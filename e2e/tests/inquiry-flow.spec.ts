@@ -11,14 +11,14 @@ const edit = ` 추가 안내 ${tag}.`
 
 test.setTimeout(120_000)
 
-// 시연 흐름 전체: 상품 문의 → 초안·근거 → 확정 → 고객에게 답변
+// 시연 흐름 전체: 주문 문의(구매 후) → 초안·근거 → 확정 → 고객에게 답변
 test('문의 1건이 접수부터 답변까지 끝난다', async ({ browser }) => {
-  // 1) 고객: 상품에서 문의 (스토어·모델 자동 입력)
+  // 1) 고객: 내 주문에서 문의 (스토어·모델·주문번호 자동 입력)
   const customer = await loginAs(browser, 'customer1')
-  await customer.getByRole('link', { name: '새 문의', exact: true }).click()
-  await customer.getByLabel('스토어').selectOption('루메나')
-  await customer.getByRole('link', { name: 'FAN STAND 3Z 문의하기' }).click()
+  await customer.getByRole('link', { name: '주문 문의', exact: true }).click()
+  await customer.getByRole('link', { name: 'FAN STAND 3Z 주문 문의하기' }).click()
   await expect(customer.getByText('FAN STAND 3Z', { exact: true })).toBeVisible()
+  await expect(customer.getByTestId('product')).toContainText(/주문 \d{8}-\d+ · .*수령/)
   await customer.getByLabel('문의 내용').fill(content)
   await customer.getByRole('button', { name: '문의 남기기' }).click()
   await expect(customer).toHaveURL(/\/inquiries$/, { timeout: 60_000 })
@@ -33,6 +33,7 @@ test('문의 1건이 접수부터 답변까지 끝난다', async ({ browser }) =
   await agent.getByRole('row').filter({ hasText: tag }).click()
   await expect(agent.getByText('루메나 · FAN STAND 3Z')).toBeVisible()
   await expect(agent.getByText('개인정보 3건 마스킹됨')).toBeVisible()
+  await expect(agent.getByText(/수령 후 \d+일/)).toBeVisible()
   await expect(agent.locator('body')).not.toContainText(PHONE)
   await expect(agent.getByRole('heading', { name: '근거 문서' })).toBeVisible()
   await expect(agent.getByText(/확인일 \d{4}-\d{2}-\d{2}/).first()).toBeVisible()

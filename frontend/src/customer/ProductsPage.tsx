@@ -1,4 +1,4 @@
-// /products — 스토어의 상품을 고르면 그 상품의 문의 화면으로 간다.
+// /products — 구매 전 문의. 스토어의 상품을 고르면 그 상품의 문의 화면으로 간다.
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
@@ -15,7 +15,7 @@ function ProductList() {
   const current = store || stores[0]
   return (
     <>
-      <h1 style={{ marginBottom: 16 }}>어떤 상품이 궁금하신가요?</h1>
+      <h1 style={{ marginBottom: 16 }}>사기 전에 궁금한 상품이 있나요?</h1>
       <div className="card">
         <div className="field">
           <label htmlFor="store">스토어</label>

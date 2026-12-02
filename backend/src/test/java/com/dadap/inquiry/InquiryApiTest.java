@@ -3,6 +3,7 @@ package com.dadap.inquiry;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.times;
@@ -93,7 +94,7 @@ class InquiryApiTest extends InquiryTestBase {
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
 
         ArgumentCaptor<String> sent = ArgumentCaptor.forClass(String.class);
-        verify(ai).draft(sent.capture(), any(), any());
+        verify(ai).draft(sent.capture(), any(), any(), any());
         Inquiry saved = repo.findAll().getFirst();
         assertThat(saved.maskedCount).isEqualTo(5);
         assertThat(saved.content).contains("20261126-004821", "1800-5402");
@@ -112,9 +113,9 @@ class InquiryApiTest extends InquiryTestBase {
     }
 
     @Test
-    @DisplayName("F1: productId 없음·없는 상품 → 400, 저장 안 함")
+    @DisplayName("F1: 상품·주문 둘 다 없음 · 없는 상품 → 400, 저장 안 함")
     void badProduct() throws Exception {
-        postInquiry("{\"content\":\"문의\"}").andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("상품을 선택해 주세요"));
+        postInquiry("{\"content\":\"문의\"}").andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("상품 또는 주문 중 하나를 선택해 주세요"));
         postInquiry("{\"productId\":999999,\"content\":\"문의\"}").andExpect(status().isBadRequest());
         assertThat(repo.count()).isZero();
     }
@@ -133,7 +134,7 @@ class InquiryApiTest extends InquiryTestBase {
         doReturn(List.of(new Evidence(null, "전자상거래법", "제17조", "7일 이내", "https://law", "법", "2026-11-27"))).when(laws).find(any());
         postInquiry(body("단순 변심 반품 기한이 며칠인가요?")).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("NEEDS_REVIEW"));
 
-        verify(ai, times(1)).draft(any(), eq("알파 FAN 1"), evidence.capture());
+        verify(ai, times(1)).draft(any(), eq("알파 FAN 1"), isNull(), evidence.capture());   // 구매 전 문의: 주문 사실 없음
         assertThat(evidence.getValue()).extracting(Evidence::code).contains("P7", "P8", "NP-RETURN").doesNotContain("AL-PRO-MALL", "AL-PRO-LITE");
         assertThat(evidence.getValue()).extracting(Evidence::section).contains("제17조");
     }
@@ -143,7 +144,7 @@ class InquiryApiTest extends InquiryTestBase {
     void lawSearchFails() throws Exception {
         doThrow(new IllegalStateException("임베딩 실패")).when(laws).find(any());
         postInquiry(body("반품 되나요?")).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("NEEDS_REVIEW"));
-        verify(ai).draft(any(), any(), evidence.capture());
+        verify(ai).draft(any(), any(), any(), evidence.capture());
         assertThat(evidence.getValue()).hasSize(8);
     }
 

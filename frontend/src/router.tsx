@@ -2,6 +2,7 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import LoginPage from './customer/LoginPage'
 import ProductsPage from './customer/ProductsPage'
+import OrdersPage from './customer/OrdersPage'
 import NewInquiryPage from './customer/NewInquiryPage'
 import MyInquiriesPage from './customer/MyInquiriesPage'
 import AdminLayout, { AdminHome } from './admin/AdminLayout'
@@ -13,6 +14,7 @@ export const router = createBrowserRouter([
   { path: '/', element: <Navigate to="/inquiries" replace /> },
   { path: '/login', element: <LoginPage /> },
   { path: '/products', element: <ProductsPage /> },
+  { path: '/orders', element: <OrdersPage /> },
   { path: '/inquiries/new', element: <NewInquiryPage /> },
   { path: '/inquiries', element: <MyInquiriesPage /> },
   {

@@ -1,5 +1,6 @@
 package com.dadap.inquiry;
 
+import com.dadap.order.CustomerOrder;
 import com.dadap.store.Product;
 import jakarta.persistence.*;
 import java.time.Instant;
@@ -15,6 +16,7 @@ public class Inquiry {
 
     @Column(nullable = false, length = 50) public String customer;
     @ManyToOne(fetch = FetchType.EAGER) @JoinColumn(name = "product_id") public Product product;   // null = 상품 연결 전 옛 문의
+    @ManyToOne(fetch = FetchType.EAGER) @JoinColumn(name = "order_id") public CustomerOrder order;   // null = 구매 전 문의
     public Long storeId;                                                          // 서버가 상품에서 채운다
     @Column(length = 30) public String orderNo;
     @Lob @Column(nullable = false) public String content;                         // 마스킹된 본문만 저장

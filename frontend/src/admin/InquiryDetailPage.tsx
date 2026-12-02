@@ -53,8 +53,11 @@ function Detail({ id }: { id: number }) {
       </div>
       <div className="adm-detail">
         <div className="adm-col">
-          <Card title="고객 문의" extra={<span className="adm-muted">{d.orderNo && `주문 ${d.orderNo} · `}{fmt(d.createdAt)}</span>}>
+          <Card title="고객 문의" extra={<span className="adm-muted">{fmt(d.createdAt)}</span>}>
             {d.model && <p style={{ marginBottom: 8 }}><b>{d.storeName} · {d.model}</b></p>}
+            <p className="adm-muted" style={{ marginBottom: 8 }}>{d.orderNo
+              ? <>구매 후 · 주문 {d.orderNo} · 주문일 {d.orderedOn} · {d.deliveredOn ? <b>수령 후 {d.daysSinceDelivery}일</b> : '배송 중'}</>
+              : '구매 전 문의'}</p>
             <p className="adm-body"><Masked text={d.content} /></p>
             {d.askItems && <p className="adm-muted" style={{ marginTop: 10, fontSize: 12 }}>확인할 항목: {d.askItems}</p>}
             {d.maskedCount > 0 && <p className="adm-muted" style={{ marginTop: 10, fontSize: 12 }}>🔒 개인정보 {d.maskedCount}건 마스킹됨</p>}

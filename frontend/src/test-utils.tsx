@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import LoginPage from './customer/LoginPage'
 import ProductsPage from './customer/ProductsPage'
+import OrdersPage from './customer/OrdersPage'
 import NewInquiryPage from './customer/NewInquiryPage'
 import MyInquiriesPage from './customer/MyInquiriesPage'
 import AdminLayout, { AdminHome } from './admin/AdminLayout'
@@ -16,6 +17,7 @@ export function renderAt(path: string) {
   const router = createMemoryRouter([
     { path: '/login', element: <LoginPage /> },
     { path: '/products', element: <ProductsPage /> },
+    { path: '/orders', element: <OrdersPage /> },
     { path: '/inquiries/new', element: <NewInquiryPage /> },
     { path: '/inquiries', element: <MyInquiriesPage /> },
     {

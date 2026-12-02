@@ -55,6 +55,12 @@ describe('문의 상세', () => {
     expect(api.adminInquiries).toHaveBeenLastCalledWith(expect.objectContaining({ status: undefined, q: '송장' }))
   })
 
+  it('구매 후 문의는 주문번호와 수령 후 경과일을, 구매 전 문의는 그렇다고 보여 준다', async () => {
+    open({ orderNo: '20261120-101', orderedOn: '2026-11-20', deliveredOn: '2026-11-22', daysSinceDelivery: 10 })
+    expect(await screen.findByText('수령 후 10일')).toBeTruthy()
+    expect(screen.getByText(/구매 후 · 주문 20261120-101/)).toBeTruthy()
+  })
+
   it('답변 완료 문의는 보낸 답변만 읽기 전용으로 보여 준다', async () => {
     open({ status: 'ANSWERED', answer: '보낸 답변 본문입니다', answeredAt: '2026-11-26T05:20:00Z', answeredBy: 'agent1' })
     expect(await screen.findByText('보낸 답변 본문입니다')).toBeTruthy()

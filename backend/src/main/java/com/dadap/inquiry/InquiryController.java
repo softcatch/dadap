@@ -3,7 +3,6 @@ package com.dadap.inquiry;
 import com.dadap.inquiry.InquiryViews.InquiryView;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -20,14 +19,14 @@ class InquiryController {
         this.service = service;
     }
 
-    record CreateRequest(@NotNull(message = "상품을 선택해 주세요") Long productId,
+    record CreateRequest(Long productId, Long orderId,   // 둘 중 하나: 구매 전은 상품, 구매 후는 주문
                          @NotBlank(message = "문의 내용을 입력해 주세요")
                          @Size(max = 2000, message = "문의 내용은 2000자 이하로 입력해 주세요") String content) {}
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     InquiryView create(Authentication auth, @Valid @RequestBody CreateRequest req) {
-        return service.create(auth.getName(), req.productId(), req.content());
+        return service.create(auth.getName(), req.productId(), req.orderId(), req.content());
     }
 
     @GetMapping("/mine")

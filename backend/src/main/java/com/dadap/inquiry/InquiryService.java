@@ -11,6 +11,8 @@ import com.dadap.inquiry.InquiryViews.InquiryRow;
 import com.dadap.inquiry.InquiryViews.InquiryView;
 import com.dadap.inquiry.InquiryViews.PageView;
 import com.dadap.inquiry.InquiryViews.Stats;
+import com.dadap.order.CustomerOrder;
+import com.dadap.order.OrderRepository;
 import com.dadap.store.Product;
 import com.dadap.store.ProductRepository;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -45,10 +47,11 @@ class InquiryService {
     private final AiService ai;
     private final JsonMapper json;
     private final MeterRegistry meters;
+    private final OrderRepository orders;
 
     InquiryService(InquiryRepository repo, ProductRepository products, Masker masker,
                    EvidenceFinder evidence, AiService ai, JsonMapper json,
-                   MeterRegistry meters) {
+                   MeterRegistry meters, OrderRepository orders) {
         this.repo = repo;
         this.products = products;
         this.masker = masker;
@@ -56,16 +59,24 @@ class InquiryService {
         this.ai = ai;
         this.json = json;
         this.meters = meters;
+        this.orders = orders;
     }
 
     // ---- 고객 ----
 
-    InquiryView create(String customer, long productId, String content) {
-        Product product = products.findById(productId)
+    /** 구매 전 문의는 상품, 구매 후 문의는 본인 주문을 가리킨다. 남의 주문은 없는 것처럼 404. */
+    InquiryView create(String customer, Long productId, Long orderId, String content) {
+        if ((productId == null) == (orderId == null))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "상품 또는 주문 중 하나를 선택해 주세요");
+        CustomerOrder order = orderId == null ? null : orders.findByIdAndCustomer(orderId, customer)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다"));
+        Product product = order != null ? order.product : products.findById(productId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "없는 상품입니다"));
         Masked masked = masker.mask(content);
         Inquiry i = new Inquiry();
         i.customer = customer;
+        i.order = order;
+        i.orderNo = order == null ? null : order.orderNo;
         i.product = product;
         i.storeId = product.store.id;
         i.content = masked.text();
@@ -135,7 +146,7 @@ class InquiryService {
             String label = i.product == null ? "상품 미지정" : i.product.store.name + " " + i.product.model;
             var found = evidence.find(i.product, i.content);
             start = System.nanoTime();
-            AiResult r = ai.draft(i.content, label, found);
+            AiResult r = ai.draft(i.content, label, i.order == null ? null : i.order.facts(), found);
             i.draft = r.draft();
             i.citations = json.writeValueAsString(r.citations());
             i.aiModel = r.model();

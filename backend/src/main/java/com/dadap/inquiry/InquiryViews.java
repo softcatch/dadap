@@ -4,6 +4,7 @@ import com.dadap.ai.Citation;
 import com.dadap.store.Product;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 /** 응답 JSON. 필드명 = frontend/src/api.ts 타입. */
@@ -27,23 +28,25 @@ final class InquiryViews {
         }
     }
 
-    record InquiryRow(Long id, String storeName, String model, InquiryStatus status,
+    record InquiryRow(Long id, String storeName, String model, String orderNo, InquiryStatus status,
                       String contentPreview, String assignee, Instant createdAt) {
         static InquiryRow of(Inquiry i) {
             String preview = i.content.length() > 60 ? i.content.substring(0, 60) : i.content;
             // ponytail: 배정 기능이 없어 답변자를 담당으로 보여 준다. 배정이 생기면 assignee 컬럼 추가
-            return new InquiryRow(i.id, storeOf(i.product), modelOf(i.product), i.status, preview, i.answeredBy, i.createdAt);
+            return new InquiryRow(i.id, storeOf(i.product), modelOf(i.product), i.orderNo, i.status, preview, i.answeredBy, i.createdAt);
         }
     }
 
     record InquiryDetail(Long id, String storeName, String model, String askItems, Long storeId, String orderNo, String content, InquiryStatus status,
                          String answer, Instant answeredAt, Instant createdAt,
                          String customer, int maskedCount, String draft,
-                         List<Citation> citations, String aiModel, Long aiLatencyMs, String answeredBy) {
+                         List<Citation> citations, String aiModel, Long aiLatencyMs, String answeredBy,
+                         LocalDate orderedOn, LocalDate deliveredOn, Integer daysSinceDelivery) {
         static InquiryDetail of(Inquiry i, List<Citation> citations) {
             return new InquiryDetail(i.id, storeOf(i.product), modelOf(i.product), i.product == null ? null : i.product.askItems, i.storeId, i.orderNo, i.content, i.status, i.answer, i.answeredAt,
                     i.createdAt, i.customer, i.maskedCount, i.draft, citations, i.aiModel,
-                    i.aiLatencyMs, i.answeredBy);
+                    i.aiLatencyMs, i.answeredBy, i.order == null ? null : i.order.orderedOn,
+                    i.order == null ? null : i.order.deliveredOn, i.order == null ? null : i.order.daysSinceDelivery());
         }
     }
 

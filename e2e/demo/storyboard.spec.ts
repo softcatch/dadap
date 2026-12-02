@@ -4,8 +4,8 @@ import { confirmPopup, loginAs } from '../tests/login'
 
 const OUT = '../demo/screenshots'
 const TOTAL = 11
-const Q1 = '날개가 부러졌어요. 수리 방법과 비용이 궁금해요. 연락은 010-2345-6789나 02-345-6789로 주세요. 주문번호 20261126-004821'
-const Q2 = '받은 지 10일 됐는데 단순 변심 반품 되나요? 포장은 안 뜯었어요'
+const Q1 = '날개가 부러졌어요. 수리 방법과 비용이 궁금해요. 연락은 010-2345-6789나 02-345-6789로 주세요.'
+const Q2 = '단순 변심 반품 되나요? 포장은 안 뜯었어요'
 const Q3 = '다른 6인용 모델의 내솥을 같이 써도 되나요?'
 let n = 0
 
@@ -48,10 +48,16 @@ async function shot(page: Page, name: string, role: string, caption: string, ...
 /** 앞 동작의 알림이 겹쳐 찍히지 않게 기다린다. */
 const quiet = (page: Page) => expect(page.locator('.ant-message-notice')).toHaveCount(0, { timeout: 15_000 })
 
-async function ask(page: Page, text: string, store = '루메나', model = 'FAN STAND 3Z') {
-  await page.goto('/products')
-  await page.getByLabel('스토어').selectOption(store)
-  await page.getByRole('link', { name: `${model} 문의하기` }).click()
+/** 구매 후 문의는 내 주문에서, 구매 전 문의(store를 주면)는 상품 목록에서 시작한다. */
+async function ask(page: Page, text: string, model = 'FAN STAND 3Z', store?: string) {
+  if (store) {
+    await page.goto('/products')
+    await page.getByLabel('스토어').selectOption(store)
+    await page.getByRole('link', { name: `${model} 문의하기` }).click()
+  } else {
+    await page.goto('/orders')
+    await page.getByRole('link', { name: `${model} 주문 문의하기` }).click()
+  }
   await page.getByLabel('문의 내용').fill(text)
 }
 const send = async (page: Page) => {
@@ -62,31 +68,31 @@ const send = async (page: Page) => {
 test('시연 순서', async ({ browser }) => {
   mkdirSync(OUT, { recursive: true })
 
-  // ── 1막. 고객: 상품에서 바로 묻는다
+  // ── 1막. 고객: 받은 상품을 골라 묻는다
   const customer = await loginAs(browser, 'customer1')
-  await customer.goto('/products')
-  await customer.getByLabel('스토어').selectOption('루메나')
-  await shot(customer, 'products', '고객', '스토어 20곳의 상품 200개 중에서 고릅니다', customer.getByLabel('스토어'), customer.getByRole('link', { name: 'FAN STAND 3Z 문의하기' }))
+  await customer.goto('/orders')
+  const orderRow = customer.locator('article').filter({ hasText: 'FAN STAND 3Z' })
+  await shot(customer, 'orders', '고객', '내 주문에서 받은 상품을 고릅니다. 사기 전 문의는 상품 문의에서', orderRow)
   await ask(customer, Q1)
-  await shot(customer, 'ask', '고객', '스토어와 모델은 자동, 고객은 하고 싶은 말만 씁니다', customer.getByTestId('product'), customer.getByLabel('문의 내용'))
+  await shot(customer, 'ask', '고객', '스토어·모델·주문번호·수령일은 자동, 고객은 하고 싶은 말만 씁니다', customer.getByTestId('product'), customer.getByLabel('문의 내용'))
   await send(customer)
   const mine = customer.locator('article').filter({ hasText: '날개가 부러졌어요' })
   await expect(mine).toContainText('[전화번호]')
   await expect(customer.locator('body')).not.toContainText('010-2345-6789')
-  await shot(customer, 'masked', '고객', '전화번호 2개는 저장 전에 가려지고, 주문번호는 남습니다', mine)
+  await shot(customer, 'masked', '고객', '본문에 적은 전화번호 2개는 저장 전에 가려집니다', mine)
   await ask(customer, Q2)
   await send(customer)
-  await ask(customer, Q3, '쿠쿠전자', 'CRP-JHP0610FG')
+  await ask(customer, Q3, 'CRP-JHP0610FG', '쿠쿠전자')
   await send(customer)
 
   // ── 2막. 상담원: 근거를 보고 확정한다
   const agent = await loginAs(browser, 'agent1')
-  await expect(agent.getByRole('row').filter({ hasText: '10일 됐는데' })).toBeVisible()
-  await shot(agent, 'inbox', '상담원', '여러 스토어의 문의를 문의함 한 곳에서 봅니다', agent.getByRole('row').filter({ hasText: '루메나' }), agent.getByRole('row').filter({ hasText: '쿠쿠전자' }))
-  await agent.getByRole('row').filter({ hasText: '10일 됐는데' }).click()
+  await expect(agent.getByRole('row').filter({ hasText: '포장은 안 뜯었어요' })).toBeVisible()
+  await shot(agent, 'inbox', '상담원', '여러 스토어의 구매 전·후 문의를 문의함 한 곳에서 봅니다', agent.getByRole('row').filter({ hasText: '루메나' }), agent.getByRole('row').filter({ hasText: '쿠쿠전자' }))
+  await agent.getByRole('row').filter({ hasText: '포장은 안 뜯었어요' }).click()
   await expect(agent.getByRole('heading', { name: '근거 문서' })).toBeVisible()
   const src = (t: string) => agent.locator('.adm-src').filter({ hasText: t })
-  await shot(agent, 'conflict', '상담원', '스토어 정책이 7일과 14일로 다르면 AI가 고르지 않고 둘 다 보여 줍니다', src('7일 이내'), src('14일 이내'))
+  await shot(agent, 'conflict', '상담원', '수령 후 10일: 7일·14일 정책을 둘 다 보여 주고 주문 날짜로 짚습니다', agent.getByText(/수령 후 \d+일/), src('7일 이내'), src('14일 이내'))
   await agent.goBack()
   await agent.getByRole('row').filter({ hasText: '날개가 부러졌어요' }).click()
   await expect(agent.getByRole('heading', { name: '근거 문서' })).toBeVisible()

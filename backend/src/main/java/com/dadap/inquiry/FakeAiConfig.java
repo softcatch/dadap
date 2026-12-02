@@ -25,7 +25,7 @@ class FakeAiConfig {
     AiService fakeAiService(@Value("${dadap.fake-ai.delay:0ms}") Duration delay) {
         return new AiService() {   // 람다가 아니어야 테스트에서 호출을 엿볼 수 있다
             @Override
-            public AiResult draft(String text, String product, List<Evidence> evidence) {
+            public AiResult draft(String text, String product, String order, List<Evidence> evidence) {
                 try {
                     Thread.sleep(delay);
                 } catch (InterruptedException e) {

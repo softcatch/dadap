@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.dadap.store.Product;
+import com.dadap.order.OrderRepository;
 import com.dadap.store.ProductRepository;
 import com.dadap.support.IntegrationTest;
 import com.jayway.jsonpath.JsonPath;
@@ -21,10 +22,12 @@ public abstract class InquiryTestBase extends IntegrationTest {
 
     @Autowired protected InquiryRepository repo;
     @Autowired protected ProductRepository products;
+    @Autowired protected OrderRepository orders;
 
     @BeforeEach
     protected void clean() {
         repo.deleteAll();
+        orders.deleteAll();
     }
 
     /** src/test/resources/knowledge/stores의 상품. */

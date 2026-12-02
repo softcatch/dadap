@@ -1,5 +1,5 @@
 // 서버 없이 화면을 만들 때 쓰는 예시 데이터. 시안(design/mockup.html)의 내용과 같다. 모든 데이터는 가상.
-import type { Inquiry, InquiryDetail, KnowledgeDoc, Me, Page, InquiryRow, Product, Stats } from '../api'
+import type { Order, Inquiry, InquiryDetail, KnowledgeDoc, Me, Page, InquiryRow, Product, Stats } from '../api'
 
 export const me = (username: string): Me =>
   ({ username, role: username.startsWith('admin') ? 'ADMIN' : username.startsWith('agent') ? 'AGENT' : 'CUSTOMER' })
@@ -22,13 +22,18 @@ export const inquiries: Inquiry[] = [
     content: '카드 할부가 적용됐는지 궁금해요', answer: '네, 3개월 무이자 할부로 결제되었습니다.', createdAt: '2026-11-20T00:13:00Z' },
 ]
 
+export const orders: Order[] = [
+  { id: 11, orderNo: '20261120-101', productId: 1, storeName: '루메나', model: 'FAN STAND 3Z', url: 'https://brand.naver.com/lumena/products/8472530106', orderedOn: '2026-11-20', deliveredOn: '2026-11-22', daysSinceDelivery: 10 },
+  { id: 12, orderNo: '20261201-102', productId: 3, storeName: '쿠쿠전자', model: 'CRP-JHP0610FG', url: null, orderedOn: '2026-12-01', deliveredOn: null, daysSinceDelivery: null },
+]
+
 export const rowsPage: Page<InquiryRow> = {
   page: 0, size: 20, totalElements: 5, content: [
-    { id: 101, storeName: '루메나', model: 'FAN STAND 3Z', status: 'NEEDS_REVIEW', contentPreview: '니트 사이즈가 안 맞아 반품하고 싶어요', assignee: null, createdAt: '2026-11-26T05:02:00Z' },
-    { id: 102, storeName: '루메나', model: 'FAN STAND 3Z', status: 'NEEDS_REVIEW', contentPreview: '출고됐다는데 송장 조회가 안 돼요', assignee: 'agent1', createdAt: '2026-11-26T04:57:00Z' },
-    { id: 104, storeName: '루메나', model: 'FAN STAND 3Z', status: 'NEEDS_MANUAL', contentPreview: '지난번에 말씀드린 건 어떻게 됐나요?', assignee: null, createdAt: '2026-11-26T04:41:00Z' },
-    { id: 105, storeName: '루메나', model: 'FAN STAND 3Z', status: 'NEEDS_MANUAL', contentPreview: '쿠폰이 적용이 안 됩니다', assignee: null, createdAt: '2026-11-26T04:30:00Z' },
-    { id: 103, storeName: '루메나', model: 'FAN STAND 3Z', status: 'ANSWERED', contentPreview: '카드 할부가 적용됐는지 궁금해요', assignee: 'agent1', createdAt: '2026-11-26T04:12:00Z' },
+    { id: 101, storeName: '루메나', model: 'FAN STAND 3Z', orderNo: '20261126-004821', status: 'NEEDS_REVIEW', contentPreview: '니트 사이즈가 안 맞아 반품하고 싶어요', assignee: null, createdAt: '2026-11-26T05:02:00Z' },
+    { id: 102, storeName: '루메나', model: 'FAN STAND 3Z', orderNo: null, status: 'NEEDS_REVIEW', contentPreview: '출고됐다는데 송장 조회가 안 돼요', assignee: 'agent1', createdAt: '2026-11-26T04:57:00Z' },
+    { id: 104, storeName: '루메나', model: 'FAN STAND 3Z', orderNo: null, status: 'NEEDS_MANUAL', contentPreview: '지난번에 말씀드린 건 어떻게 됐나요?', assignee: null, createdAt: '2026-11-26T04:41:00Z' },
+    { id: 105, storeName: '루메나', model: 'FAN STAND 3Z', orderNo: null, status: 'NEEDS_MANUAL', contentPreview: '쿠폰이 적용이 안 됩니다', assignee: null, createdAt: '2026-11-26T04:30:00Z' },
+    { id: 103, storeName: '루메나', model: 'FAN STAND 3Z', orderNo: null, status: 'ANSWERED', contentPreview: '카드 할부가 적용됐는지 궁금해요', assignee: 'agent1', createdAt: '2026-11-26T04:12:00Z' },
   ],
 }
 

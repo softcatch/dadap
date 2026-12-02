@@ -7,13 +7,17 @@ export type Status = 'NEEDS_REVIEW' | 'NEEDS_MANUAL' | 'ANSWERED'
 export type Role = 'CUSTOMER' | 'AGENT' | 'ADMIN'
 export type Me = { username: string; role: Role }
 export type Product = { id: number; storeId: number; storeName: string; model: string; kind: string | null; url?: string | null }
+export type Order = {
+  id: number; orderNo: string; productId: number; storeName: string; model: string; url: string | null
+  orderedOn: string; deliveredOn: string | null; daysSinceDelivery: number | null
+}
 export type Inquiry = {
   id: number; storeName: string | null; model: string | null; orderNo: string | null; content: string
   status: Status; createdAt: string
   answer?: string | null; answeredAt?: string | null // 확정 전에는 고객 응답에 없다
 }
 export type InquiryRow = {
-  id: number; storeName: string | null; model: string | null; status: Status
+  id: number; storeName: string | null; model: string | null; orderNo: string | null; status: Status
   contentPreview: string; assignee: string | null; createdAt: string
 }
 export type Citation = { no: number; code: string | null; title: string; section: string | null; snippet: string
@@ -22,6 +26,7 @@ export type InquiryDetail = Inquiry & {
   askItems: string | null; customer: string; maskedCount: number
   draft: string | null; citations: Citation[]; aiModel: string | null; aiLatencyMs: number | null; answeredBy: string | null
   storeId: number | null
+  orderedOn?: string | null; deliveredOn?: string | null; daysSinceDelivery?: number | null
 }
 export type Stats = { receivedToday: number; open: number; answeredToday: number; avgFirstResponseMinutes: number | null }
 export type KnowledgeDoc = {
@@ -62,7 +67,8 @@ export const api = {
   me: () => FIXTURES ? fake(fx.me(localStorage.getItem('fx-user') ?? 'customer1')) : http<Me>('/api/me'),
 
   products: () => FIXTURES ? fake(fx.products) : http<Product[]>('/api/products'),
-  createInquiry: (b: { productId: number; content: string }) =>
+  orders: () => FIXTURES ? fake(fx.orders) : http<Order[]>('/api/orders/mine'),
+  createInquiry: (b: { productId?: number; orderId?: number; content: string }) =>
     FIXTURES ? fake(fx.inquiries[0]) : http<Inquiry>('/api/inquiries', json('POST', b)),
   myInquiries: () => FIXTURES ? fake(fx.inquiries) : http<Inquiry[]>('/api/inquiries/mine'),
   myInquiry: (id: number) => FIXTURES ? fake(fx.inquiries.find(i => i.id === id)!) : http<Inquiry>(`/api/inquiries/${id}`),
