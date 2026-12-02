@@ -6,6 +6,7 @@ spring:
   jpa:
     hibernate.ddl-auto: update
     open-in-view: false
+    properties.hibernate.default_batch_fetch_size: 100   # 목록의 상품·스토어를 IN 한 번으로 (N+1 방지)
   servlet.multipart.max-file-size: 1MB
   ai:
     retry.max-attempts: 1          # 자동 재시도 없음

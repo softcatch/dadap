@@ -63,7 +63,7 @@ docker compose up -d --build    # 화면 http://localhost:3000 · Grafana http:/
 
 | 범위 | 도구 | 개수 | 실행 |
 | --- | --- | --- | --- |
-| 서버 | JUnit 5 · MockMvc · Testcontainers(Oracle Free) | 124 | `cd backend && ./gradlew test` |
+| 서버 | JUnit 5 · MockMvc · Testcontainers(Oracle Free) | 125 | `cd backend && ./gradlew test` |
 | 화면 | Vitest · Testing Library | 42 | `cd frontend && npm test` |
 | 실행 중인 스택 전체 흐름 | Playwright | 9 | `./demo/e2e.sh` (시연용 DB 계정에서 실행 후 원래 데이터로 복귀) |
 
