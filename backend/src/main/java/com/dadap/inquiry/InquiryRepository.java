@@ -28,6 +28,10 @@ public interface InquiryRepository extends JpaRepository<Inquiry, Long> {
               and (:q is null or lower(content) like '%' || lower(:q) || '%' or order_no like '%' || :q || '%')""")
     Page<Inquiry> search(String status, String q, Pageable pageable);
 
+    // ponytail: 부하 재현용으로 일부러 순진하게 둔다 — product_id 인덱스 없음(full scan) + 그 상품의 답변을 전부 엔티티로 로딩.
+    // 3년치(약 110만 건)가 쌓이면 무너지는지 k6로 확인한 뒤 인덱스 + 최근 N건 조회로 고친다
+    List<Inquiry> findByProductIdAndStatus(Long productId, InquiryStatus status);
+
     long countByCreatedAtGreaterThanEqual(Instant from);
 
     long countByStatusIn(Collection<InquiryStatus> statuses);
