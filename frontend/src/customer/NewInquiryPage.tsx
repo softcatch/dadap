@@ -36,7 +36,7 @@ function NewInquiryForm({ productId }: { productId: number }) {
         </div>
         {create.isError && <p className="error" role="alert">{create.error.message}</p>}
         <button className="btn block" disabled={create.isPending || !content.trim()}>
-          {create.isPending ? 'AI가 문의를 확인하고 있어요…' : '문의 남기기'}
+          {create.isPending ? '보내는 중…' : '문의 남기기'}
         </button>
       </form>
     </>

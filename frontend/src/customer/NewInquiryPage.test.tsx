@@ -11,7 +11,7 @@ beforeEach(() => {
   vi.spyOn(api, 'myInquiries').mockReturnValue(new Promise(() => {}))
 })
 
-const submitBtn = () => screen.getByRole('button', { name: /문의 남기기|AI가 문의를 확인하고 있어요/ }) as HTMLButtonElement
+const submitBtn = () => screen.getByRole('button', { name: /문의 남기기|보내는 중/ }) as HTMLButtonElement
 
 describe('문의 작성', () => {
   it('내용이 비어 있으면 제출 버튼이 비활성이다', async () => {
@@ -42,14 +42,14 @@ describe('문의 작성', () => {
     expect(await screen.findByLabelText('문의 내용')).toBeTruthy()
   })
 
-  it('제출 중에는 AI 확인 문구를 보여 주고, 성공하면 /inquiries로 이동한다', async () => {
+  it('제출 중에는 보내는 중이라고만 보여 주고(AI는 고객에게 드러내지 않음), 성공하면 /inquiries로 이동한다', async () => {
     let resolve!: (v: typeof inquiries[0]) => void
     const create = vi.spyOn(api, 'createInquiry').mockReturnValue(new Promise(r => { resolve = r }))
     const { where } = renderAt('/inquiries/new?productId=1')
     await userEvent.type(await screen.findByLabelText('문의 내용'), ' 반품하고 싶어요 ')
     await userEvent.click(submitBtn())
 
-    expect(submitBtn().textContent).toContain('AI가 문의를 확인하고 있어요')
+    expect(submitBtn().textContent).toBe('보내는 중…')
     expect(create).toHaveBeenCalledWith({ productId: 1, content: '반품하고 싶어요' })
     resolve(inquiries[0])
     await waitFor(() => expect(where()).toBe('/inquiries'))
