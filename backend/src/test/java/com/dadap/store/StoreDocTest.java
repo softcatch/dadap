@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -17,6 +18,8 @@ class StoreDocTest {
     @Test
     @DisplayName("실제 문서: 스토어 20곳 · 상품 200개 · 정책은 1행 1조각, 1300자 이하, 출처·확인일 있음")
     void realDocs() throws Exception {
+        // 스토어 문서는 원격에 올리지 않는다(로컬 전용). 없는 환경에서는 건너뛴다
+        Assumptions.assumeTrue(java.nio.file.Files.isDirectory(Path.of("../knowledge/stores")), "knowledge/stores 없음(로컬 전용 자료)");
         var docs = StoreSeedLoader.read(Path.of("../knowledge/stores"));
         assertThat(docs.stores()).hasSize(20).allSatisfy(d -> {
             assertThat(d.products()).hasSize(10);

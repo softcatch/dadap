@@ -80,7 +80,7 @@ docker compose up -d --build    # 화면 http://localhost:3000 · Grafana http:/
 
 ## 근거 자료
 
-[스토어 20곳의 모델 200개와 상담 정책](knowledge/stores/README.md)은 표 한 행을 한 조각으로 Oracle에 넣습니다. 법령·분쟁해결기준·표준약관은 공공 자료(저작권법 제7조)이고, 파일마다 출처와 가져온 날짜를 적었습니다.
+원격에는 공공 자료만 있습니다. 법령·분쟁해결기준·표준약관(`knowledge/01~03`, 저작권법 제7조)은 파일마다 출처와 가져온 날짜를 적었습니다. 스토어 20곳의 상품·상담 정책(`knowledge/stores/`)과 가상 자료는 로컬에만 둡니다. 같은 형식으로 `knowledge/stores/`에 문서를 두면 시작할 때 표 한 행을 한 조각으로 Oracle에 넣습니다. 형식은 [테스트용 예시](backend/src/test/resources/knowledge/stores)를 보면 됩니다.
 
 ## 일부러 단순하게 둔 것
 

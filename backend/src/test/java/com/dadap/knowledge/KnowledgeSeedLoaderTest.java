@@ -88,7 +88,7 @@ class KnowledgeSeedLoaderTest {
     @Test
     @DisplayName("가상 정책은 등록하지 않고, 예전에 등록한 것도 지운다")
     void dropsFiction() throws Exception {
-        Files.copy(REAL.resolve("04-다답몰-운영정책.md"), dir.resolve("04.md"));
+        Files.writeString(dir.resolve("04.md"), "# 다답몰 운영정책\n<!-- source: (가상) | fetched: 2026-11-27 -->\n가상 쇼핑몰 정책.\n\n## 배송\n오후 2시까지 결제하면 당일 출고.\n");   // 실제 04 파일은 로컬 전용
         KnowledgeDoc old = new KnowledgeDoc();
         old.id = 4L;
         old.title = "다답몰 운영정책";
