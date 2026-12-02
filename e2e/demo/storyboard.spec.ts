@@ -88,7 +88,8 @@ test('시연 순서', async ({ browser }) => {
   // ── 2막. 상담원: 근거를 보고 확정한다
   const agent = await loginAs(browser, 'agent1')
   await expect(agent.getByRole('row').filter({ hasText: '포장은 안 뜯었어요' })).toBeVisible()
-  await shot(agent, 'inbox', '상담원', '스토어 5곳의 구매 전·후 문의를 문의함 한 곳에서 봅니다', agent.getByRole('row').filter({ hasText: '루메나' }), agent.getByRole('row').filter({ hasText: '쿠쿠전자' }))
+  // 예시 문의(같은 스토어)가 위에 있으므로 스토어 이름이 아니라 방금 남긴 문의 내용으로 찾는다
+  await shot(agent, 'inbox', '상담원', '방금 남긴 구매 후(3Z)·구매 전(쿠쿠) 문의가 스토어 5곳 문의와 함께 모입니다', agent.getByRole('row').filter({ hasText: '날개가 부러졌어요' }), agent.getByRole('row').filter({ hasText: '다른 6인용' }))
   await agent.getByRole('row').filter({ hasText: '포장은 안 뜯었어요' }).click()
   await expect(agent.getByRole('heading', { name: '근거 문서' })).toBeVisible()
   const src = (t: string) => agent.locator('.adm-src').filter({ hasText: t })
