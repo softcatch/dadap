@@ -37,6 +37,8 @@ docker compose up -d --build    # 화면 http://localhost:3000 · Grafana http:/
 ```
 
 - 시드 계정: `customer1` `customer2` / `agent1` / `tech1` / `admin1`, 비밀번호 `pass1234`
+- 예시 문의: `python3 demo/seed.py` — 고객마다 다른 스토어·상품·문의 유형 3건씩(실제 LLM 6회). 다시 실행해도 겹치지 않습니다.
+- 상품명은 확인한 네이버 상품 화면이 있으면 그 화면으로 연결됩니다.
 - 시작할 때 `knowledge/`의 바뀐 문서만 다시 등록합니다. 스토어 문서가 하나라도 잘못되면 이전 내용을 유지합니다.
 - `monitoring/grafana`의 경보를 바꾸면 `docker compose restart grafana`로 반영합니다. 장애 대응은 [runbook.md](runbook.md).
 
@@ -63,7 +65,7 @@ docker compose up -d --build    # 화면 http://localhost:3000 · Grafana http:/
 | --- | --- | --- | --- |
 | 서버 | JUnit 5 · MockMvc · Testcontainers(Oracle Free) | 124 | `cd backend && ./gradlew test` |
 | 화면 | Vitest · Testing Library | 42 | `cd frontend && npm test` |
-| 실행 중인 스택 전체 흐름 | Playwright | 9 | `cd e2e && npx playwright test` |
+| 실행 중인 스택 전체 흐름 | Playwright | 9 | `./demo/e2e.sh` (시연용 DB 계정에서 실행 후 원래 데이터로 복귀) |
 
 E2E만 실제 OpenAI를 호출합니다(실행 1회당 문의 1건). 서버 테스트는 외부 API를 부르지 않습니다.
 
