@@ -31,13 +31,15 @@ export function setup() {
   const res = http.post(`${BASE}/api/login`, { username: 'customer1', password: __ENV.PASSWORD || 'pass1234' });
   check(res, { 'login 200': (r) => r.status === 200 });
   const products = http.get(`${BASE}/api/products`).json().map((p) => p.id);
-  return { session: http.cookieJar().cookiesForURL(BASE).JSESSIONID[0], products };
+  // 세션 쿠키 이름은 저장 방식마다 다르다(메모리 JSESSIONID, Spring Session SESSION) — 받은 쿠키를 그대로 쓴다
+  const jar = http.cookieJar().cookiesForURL(BASE);
+  return { cookie: Object.keys(jar).map((k) => `${k}=${jar[k][0]}`).join('; '), products };
 }
 
 export default function (data) {
   const productId = data.products[Math.floor(Math.random() * data.products.length)];
   const res = http.post(`${BASE}/api/inquiries`,
     JSON.stringify({ productId, content: `받은 지 사흘 됐는데 반품 되나요? (부하 ${__VU}-${__ITER})` }),
-    { headers: { 'Content-Type': 'application/json', Cookie: `JSESSIONID=${data.session}` }, timeout: '60s' });
+    { headers: { 'Content-Type': 'application/json', Cookie: data.cookie }, timeout: '60s' });
   check(res, { '201': (r) => r.status === 201 });
 }

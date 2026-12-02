@@ -8,6 +8,8 @@ spring:
     open-in-view: false
     properties.hibernate.default_batch_fetch_size: 100   # 목록의 상품·스토어를 IN 한 번으로 (N+1 방지)
   servlet.multipart.max-file-size: 1MB
+  # 로그인 세션을 DB에 둬서 서버 여러 대가 공유한다. 테이블이 이미 있으면 생성 오류는 건너뛴다(continue-on-error 기본값)
+  session.jdbc.initialize-schema: always
   ai:
     retry.max-attempts: 1          # 자동 재시도 없음
     openai:

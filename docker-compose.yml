@@ -26,6 +26,8 @@ services:
       SEED_PASSWORD: ${SEED_PASSWORD:-pass1234}
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}   # fake-ai = OpenAI 키 없이 시연
       KNOWLEDGE_SEED_DIR: /knowledge   # 근거 문서가 비어 있으면 시작할 때 자동 등록
+      # 서버 1대 사양을 고정한다(기본값은 Docker 메모리의 25%라 대수를 늘리면 달라진다). 3대 = 힙 3GB
+      JAVA_TOOL_OPTIONS: ${BACKEND_JAVA_OPTS:--Xmx1g}
     volumes: ["./knowledge:/knowledge:ro"]
     depends_on:
       oracle: { condition: service_healthy }
