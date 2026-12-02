@@ -25,5 +25,12 @@ for (const [id, label] of Object.entries(PANELS)) {
   await page.waitForTimeout(2500);
   await page.screenshot({ path: `${dir}${name}-${id}-${label}.png` });
 }
+if (process.env.ALERTS) {   // 경보 목록은 지금 상태만 보인다 — 측정 직후에 찍는다
+  await page.setViewportSize({ width: 1400, height: 1000 });
+  await page.goto(`${GRAFANA}/alerting/list?view=list`);
+  await page.getByText('다답', { exact: true }).first().click();   // 폴더를 펼친다
+  await page.waitForTimeout(3000);
+  await page.screenshot({ path: `${dir}${name}-alerts.png` });
+}
 await browser.close();
 console.log(`saved ${name}-*.png to ${dir}`);
