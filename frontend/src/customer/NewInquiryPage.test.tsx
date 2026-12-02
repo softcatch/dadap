@@ -31,6 +31,7 @@ describe('문의 작성', () => {
     const link = screen.getByRole('link', { name: 'FAN STAND 3Z' }) as HTMLAnchorElement
     expect(link.href).toBe('https://brand.naver.com/lumena/products/8472530106')
     expect(link.target).toBe('_blank')
+    expect(screen.queryByText(/자동으로 가려/)).toBeNull()
   })
 
   it('상품이 없으면 상품 목록으로 보내고, 목록에서 고르면 문의로 간다', async () => {

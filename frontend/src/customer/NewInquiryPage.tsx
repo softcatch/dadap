@@ -31,11 +31,8 @@ function NewInquiryForm({ productId }: { productId: number }) {
         <p data-testid="product" style={{ marginBottom: 16 }}><span className="muted">{product.storeName}</span> <ProductName product={product} /> <span className="muted">{product.kind}</span></p>
         <div className="field">
           <label htmlFor="content">문의 내용</label>
-          <textarea id="content" required maxLength={MAX} aria-describedby="content-hint" value={content} onChange={e => setContent(e.target.value)} />
-          <div id="content-hint" className="row between hint">
-            <span>전화번호·이메일·주민번호·카드번호는 자동으로 가려져서 저장돼요.</span>
-            <span>{content.length}/{MAX}</span>
-          </div>
+          <textarea id="content" required maxLength={MAX} value={content} onChange={e => setContent(e.target.value)} />
+          <div className="row hint" style={{ justifyContent: 'flex-end' }}><span>{content.length}/{MAX}</span></div>
         </div>
         {create.isError && <p className="error" role="alert">{create.error.message}</p>}
         <button className="btn block" disabled={create.isPending || !content.trim()}>
