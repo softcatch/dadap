@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
 import CustomerShell from './CustomerShell'
+import ProductName from './ProductName'
 
 function ProductList() {
   const [store, setStore] = useState('')
@@ -24,7 +25,7 @@ function ProductList() {
         </div>
         {q.data.filter(p => p.storeName === current).map(p => (
           <article key={p.id} className="list-item row between">
-            <div><b>{p.model}</b> <span className="muted">{p.kind}</span></div>
+            <div><ProductName product={p} /> <span className="muted">{p.kind}</span></div>
             <Link className="btn ghost sm" to={`/inquiries/new?productId=${p.id}`} aria-label={`${p.model} 문의하기`}>문의하기</Link>
           </article>
         ))}

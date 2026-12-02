@@ -15,11 +15,11 @@ class ProductController {
         this.products = products;
     }
 
-    record ProductView(Long id, Long storeId, String storeName, String model, String kind) {}
+    record ProductView(Long id, Long storeId, String storeName, String model, String kind, String url) {}
 
     @GetMapping
     List<ProductView> list() {
         return products.findAllByOrderByStoreNameAscModelAsc().stream()
-                .map(p -> new ProductView(p.id, p.store.id, p.store.name, p.model, p.kind)).toList();
+                .map(p -> new ProductView(p.id, p.store.id, p.store.name, p.model, p.kind, p.url)).toList();
     }
 }

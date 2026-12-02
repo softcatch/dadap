@@ -35,7 +35,14 @@ public class StoreSeedLoader implements ApplicationRunner {
     /** storeCode가 null이면 네이버 공통. */
     record Entry(String storeCode, PolicyRow row) {}
 
-    record Docs(List<StoreDoc> stores, List<Entry> policies) {}
+    record Docs(List<StoreDoc> stores, List<Entry> policies) {
+        /** 정책 출처 중 그 상품번호의 네이버 상품 화면. 확인한 화면이 없으면 null. */
+        String pageOf(String sku) {
+            if (sku == null) return null;
+            return policies.stream().map(e -> e.row().source().url()).filter(u -> u != null && u.matches("https://[a-z.]*naver\\.com/[^#?]*/products/" + sku + "([#?].*)?"))
+                    .map(u -> u.replaceFirst("[#?].*$", "")).findFirst().orElse(null);
+        }
+    }
 
     record Result(int added, int changed, int same, int retired) {}
 
@@ -69,7 +76,7 @@ public class StoreSeedLoader implements ApplicationRunner {
     Result load(Path from) throws IOException {
         Docs docs = read(from);
         Result r = tx.execute(s -> {
-            docs.stores().forEach(this::syncProducts);
+            docs.stores().forEach(d -> syncProducts(d, docs));
             return syncPolicies(docs);
         });
         log.info("스토어 {}곳 · 정책 {}건(추가 {} 변경 {} 그대로 {} 사용 중지 {})", docs.stores().size(), docs.policies().size(),
@@ -121,7 +128,7 @@ public class StoreSeedLoader implements ApplicationRunner {
     }
 
     // ponytail: 문서에서 빠진 상품은 지우지 않는다(문의가 참조). 판매 중지 표시가 필요해지면 active 컬럼 추가
-    private void syncProducts(StoreDoc d) {
+    private void syncProducts(StoreDoc d, Docs docs) {
         Store store = stores.findByCode(d.code()).orElseGet(Store::new);
         store.code = d.code();
         store.name = d.name();
@@ -134,6 +141,7 @@ public class StoreSeedLoader implements ApplicationRunner {
             p.kind = r.kind();
             p.askItems = r.askItems();
             p.sku = r.sku();
+            p.url = docs.pageOf(r.sku());
             products.save(p);
         }
     }

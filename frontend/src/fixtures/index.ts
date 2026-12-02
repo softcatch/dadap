@@ -5,7 +5,7 @@ export const me = (username: string): Me =>
   ({ username, role: username.startsWith('admin') ? 'ADMIN' : username.startsWith('agent') ? 'AGENT' : username.startsWith('tech') ? 'TECH' : 'CUSTOMER' })
 
 export const products: Product[] = [
-  { id: 1, storeId: 1, storeName: '루메나', model: 'FAN STAND 3Z', kind: '탁상용 무선 선풍기' },
+  { id: 1, storeId: 1, storeName: '루메나', model: 'FAN STAND 3Z', kind: '탁상용 무선 선풍기', url: 'https://brand.naver.com/lumena/products/8472530106' },
   { id: 2, storeId: 1, storeName: '루메나', model: 'FAN STAND 4', kind: '탁상용 무선 선풍기' },
   { id: 3, storeId: 2, storeName: '쿠쿠전자', model: 'CRP-JHP0610FG', kind: '6인용 IH 밥솥' },
 ]

@@ -6,7 +6,7 @@ export type Category = 'DELIVERY' | 'RETURN' | 'PAYMENT' | 'PRODUCT' | 'ACCOUNT'
 export type Status = 'NEEDS_REVIEW' | 'NEEDS_MANUAL' | 'ANSWERED'
 export type Role = 'CUSTOMER' | 'AGENT' | 'TECH' | 'ADMIN'
 export type Me = { username: string; role: Role }
-export type Product = { id: number; storeId: number; storeName: string; model: string; kind: string | null }
+export type Product = { id: number; storeId: number; storeName: string; model: string; kind: string | null; url?: string | null }
 export type Inquiry = {
   id: number; storeName: string | null; model: string | null; orderNo: string | null; content: string
   status: Status; createdAt: string

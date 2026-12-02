@@ -28,6 +28,9 @@ describe('문의 작성', () => {
     renderAt('/inquiries/new?productId=1')
     expect(await screen.findByText('FAN STAND 3Z')).toBeTruthy()
     expect(screen.getByText('루메나')).toBeTruthy()
+    const link = screen.getByRole('link', { name: 'FAN STAND 3Z' }) as HTMLAnchorElement
+    expect(link.href).toBe('https://brand.naver.com/lumena/products/8472530106')
+    expect(link.target).toBe('_blank')
   })
 
   it('상품이 없으면 상품 목록으로 보내고, 목록에서 고르면 문의로 간다', async () => {
