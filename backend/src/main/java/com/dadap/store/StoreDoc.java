@@ -100,9 +100,9 @@ record StoreDoc(String code, String name, List<ProductRow> products, List<Policy
             for (int i = 1; i < sections.size(); i++) {
                 Section s = sections.get(i);
                 if (s.title().matches(".*모델 \\d+개")) support(s);
-                else if (s.title().equals("네이버 판매 화면 확인")) naver(s);
+                else if (s.title().equals("네이버 판매 화면 확인") || s.title().equals("네이버 대체 판매처 상세 확인")) naver(s);
                 else if (s.title().equals("기존 확인 모델의 상세 정책")) detail(s);
-                else if (!s.title().equals("확인한 출처")) prose(s, i);
+                else if (!UNVERIFIED.contains(s.title())) prose(s, i);
             }
             return new StoreDoc(code, name, products, policies);
         }
@@ -135,6 +135,8 @@ record StoreDoc(String code, String name, List<ProductRow> products, List<Policy
         }
 
         /** 상품별 배송·반품 운임 행 + 같은 절의 반품 안내 문단(표에 나온 모델에만 적용). */
+        int notes;   // 네이버 절이 둘이어도 NOTE 번호가 겹치지 않게
+
         void naver(Section s) {
             Set<String> models = new LinkedHashSet<>();
             for (List<List<String>> t : s.tables()) {
@@ -159,10 +161,9 @@ record StoreDoc(String code, String name, List<ProductRow> products, List<Policy
             }
             if (models.isEmpty()) return;   // 화면을 확인하지 못한 스토어
             String url = policies.getLast().source().url();
-            int n = 0;
             for (String p : s.paragraphs())
                 if (p.matches(".*(택배사|단순 변심|반품안심).*") && !p.startsWith("확인일") && !p.contains("검색"))
-                    policies.add(new PolicyRow(prefix + "-NAVER-NOTE-" + ++n, "반품·교환", Channel.NAVER, null, models, bullet(p),
+                    policies.add(new PolicyRow(prefix + "-NAVER-NOTE-" + ++notes, "반품·교환", Channel.NAVER, null, models, bullet(p),
                             new SourceRef(null, "네이버 상품 화면 · 반품/교환안내", dateIn(s), url)));
         }
 
@@ -247,6 +248,9 @@ record StoreDoc(String code, String name, List<ProductRow> products, List<Policy
         if (!m.find()) throw new IllegalArgumentException("확인일이 없습니다: " + s);
         return LocalDate.parse(m.group());
     }
+
+    // 출처 목록이거나, 문서 스스로 "인용 전 상세 대조"라고 적어 둔 절이다. 정책으로 넣지 않는다.
+    static final Set<String> UNVERIFIED = Set.of("확인한 출처", "네이버 통합 쇼핑 추가 확인", "반품·교환 조건 확인 대기");
 
     static List<Section> sections(String text) {
         List<Section> out = new ArrayList<>();
