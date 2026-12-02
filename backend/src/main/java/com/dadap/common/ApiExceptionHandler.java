@@ -4,6 +4,7 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -38,6 +39,11 @@ public class ApiExceptionHandler {
     }
 
     /** UNIQUE·CHECK 제약 위반 = 동시에 같은 일을 두 번 하려던 것. */
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    ResponseEntity<Map<String, String>> staleWrite() {
+        return body(HttpStatus.CONFLICT, "다른 상담원이 먼저 처리했습니다. 새로고침해 주세요");
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<Map<String, String>> conflict(DataIntegrityViolationException e) {
         return body(HttpStatus.CONFLICT, "이미 처리된 요청입니다");

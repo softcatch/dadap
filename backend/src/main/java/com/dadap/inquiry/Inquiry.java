@@ -32,4 +32,7 @@ public class Inquiry {
     @Column(length = 50) public String answeredBy;
     public Instant answeredAt;
     @Column(nullable = false) public Instant createdAt = Instant.now();
+
+    // 낙관적 락: 읽은 뒤 누가 먼저 바꿨으면 저장이 실패한다(동시 확정, 다시 만들기 중 확정). 기존 행은 0부터
+    @Version @Column(nullable = false, columnDefinition = "number(19) default 0") public long version;
 }
