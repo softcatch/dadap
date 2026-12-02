@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Alert, App, Button, Card, Input, Popconfirm, Result, Spin, Typography } from 'antd'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { api, type InquiryDetail } from '../api'
+import { api, type Citation, type InquiryDetail } from '../api'
 import { fmt, stripCitations } from './util'
 import { StatusTag } from './ui'
 
@@ -80,18 +80,7 @@ function Detail({ id }: { id: number }) {
             {d.draft == null && <Alert type="info" title="AI 초안을 만들지 못했습니다. 직접 작성하거나 다시 생성하세요." style={{ marginBottom: 12 }} />}
             <Input.TextArea value={text} onChange={e => setEdited(e.target.value)} autoSize={{ minRows: 8 }} maxLength={3000} showCount style={{ lineHeight: 1.7 }} />
             {d.citations.length > 0 && <h3 style={{ margin: '20px 0 4px', fontSize: 15 }}>근거 문서</h3>}
-            {d.citations.map(c => (
-              <div className="adm-src" key={c.no}>
-                <b>[{c.no}]</b>{c.title}{c.section && ` › ${c.section}`}
-                <div className="adm-muted" style={{ marginTop: 4 }}>{c.snippet}</div>
-                {/* 옛 문의의 근거에는 출처가 없다. 주소는 http(s)만 링크로 연다. */}
-                {c.url && /^https?:\/\//.test(c.url) && (
-                  <div style={{ marginTop: 4, fontSize: 12 }}>
-                    <a href={c.url} target="_blank" rel="noreferrer">{c.screen ?? '출처'}</a> <span className="adm-muted">· 확인일 {c.checkedOn ?? '—'}</span>
-                  </div>
-                )}
-              </div>
-            ))}
+            {d.citations.map(c => <SourceCard key={c.no} c={c} />)}
             <div style={{ marginTop: 20, display: 'flex', justifyContent: 'flex-end' }}>
               <Popconfirm title="고객에게 발송할까요?" description="인용 번호 [n]은 빼고 보냅니다." onConfirm={() => send.mutate(toSend)}>
                 <Button type="primary" loading={send.isPending} disabled={!toSend}>발송</Button>
@@ -101,5 +90,24 @@ function Detail({ id }: { id: number }) {
         )}
       </div>
     </>
+  )
+}
+
+/** 근거 카드: 앞 200자를 보여 주고, 잘렸으면 그 자리에서 청크 전체로 펼친다. 원문 화면은 새 탭. */
+function SourceCard({ c }: { c: Citation }) {
+  const [open, setOpen] = useState(false)
+  const long = !!c.text && c.text !== c.snippet
+  return (
+    <div className="adm-src">
+      <b>[{c.no}]</b>{c.title}{c.section && ` › ${c.section}`}
+      <div className="adm-muted" style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{open && c.text ? c.text : c.snippet}</div>
+      <div style={{ marginTop: 4, fontSize: 12, display: 'flex', gap: 8, alignItems: 'center' }}>
+        {long && <Button type="link" size="small" style={{ padding: 0, height: 'auto', fontSize: 12 }} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '접기' : '펼치기'}</Button>}
+        {/* 옛 문의의 근거에는 출처가 없다. 주소는 http(s)만 링크로 연다. */}
+        {c.url && /^https?:\/\//.test(c.url) && (
+          <span><a href={c.url} target="_blank" rel="noreferrer">{c.screen ?? '출처'}</a> <span className="adm-muted">· 확인일 {c.checkedOn ?? '—'}</span></span>
+        )}
+      </div>
+    </div>
   )
 }

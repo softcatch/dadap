@@ -21,6 +21,7 @@ export type InquiryRow = {
   contentPreview: string; assignee: string | null; createdAt: string
 }
 export type Citation = { no: number; code: string | null; title: string; section: string | null; snippet: string
+  text?: string | null // 청크 전체. 옛 근거에는 없다
   url: string | null; screen: string | null; checkedOn: string | null }
 export type InquiryDetail = Inquiry & {
   askItems: string | null; customer: string; maskedCount: number

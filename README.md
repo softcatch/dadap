@@ -50,7 +50,7 @@ docker compose up -d --build    # 화면 http://localhost:3000 · Grafana http:/
 | F1 | 스토어·모델 자동 입력 | `InquiryApiTest` |
 | F2 | 저장·LLM·로그 마스킹 | `RegexMaskerTest`, `InquiryApiTest.noPiiAnywhere` |
 | F3 | RAG, LLM 1회·재시도 0회·시간 제한 | `PolicySeedTest`, `OpenAiCallTest` |
-| F4 | 근거 번호 검증, 출처·확인일 | `OpenAiServiceTest` |
+| F4 | 근거 번호 검증, 근거 펼치기, 출처·확인일 | `OpenAiServiceTest` |
 | F5 | LLM이 실패해도 저장 | `InquiryApiTest`, `OpenAiCallTest` |
 | F6·F7 | 확정 전 숨김, 본인 문의만 | `InquiryApiTest` |
 | F8 | 구매 전·후 문의, 본인 주문만, 경과일을 초안 근거로 | `OrderInquiryTest`, `OpenAiCallTest` |
@@ -67,7 +67,7 @@ docker compose up -d --build    # 화면 http://localhost:3000 · Grafana http:/
 | 범위 | 도구 | 개수 | 실행 |
 | --- | --- | --- | --- |
 | 서버 | JUnit 5 · MockMvc · Testcontainers(Oracle Free) | 123 | `cd backend && ./gradlew test` |
-| 화면 | Vitest · Testing Library | 40 | `cd frontend && npm test` |
+| 화면 | Vitest · Testing Library | 42 | `cd frontend && npm test` |
 | 실행 중인 스택 전체 흐름 | Playwright | 8 | `./demo/e2e.sh` (시연용 DB 계정에서 실행 후 원래 데이터로 복귀) |
 
 E2E만 실제 OpenAI를 호출합니다(실행 1회당 문의 1건). 서버 테스트는 외부 API를 부르지 않습니다.

@@ -28,6 +28,23 @@ describe('문의 상세', () => {
     expect(screen.getByText('· 확인일 2026-12-01')).toBeTruthy()
   })
 
+  it('잘린 근거는 그 자리에서 펼쳐 청크 전체를 보고 다시 접는다', async () => {
+    const text = '단순 변심은 수령 후 14일 이내. ' + '가'.repeat(200) + ' 포장을 개봉했거나 사용한 경우는 제외한다.'
+    open({ citations: [{ ...detail.citations[0], snippet: text.slice(0, 200) + '…', text }] })
+    const more = await screen.findByRole('button', { name: '펼치기' })
+    expect(screen.queryByText(/사용한 경우는 제외한다/)).toBeNull()
+    await userEvent.click(more)
+    expect(screen.getByText(/사용한 경우는 제외한다/)).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: '접기' }))
+    expect(screen.queryByText(/사용한 경우는 제외한다/)).toBeNull()
+  })
+
+  it('짧은 근거와 옛 근거에는 펼치기가 없다', async () => {
+    open({})
+    await screen.findByRole('link', { name: '반품/교환안내' })
+    expect(screen.queryByRole('button', { name: '펼치기' })).toBeNull()
+  })
+
   it('출처가 없는 옛 근거도 화면이 깨지지 않는다', async () => {
     open({ citations: [{ no: 1, code: null, title: '옛 문서', section: '옛 절', snippet: '내용', url: null, screen: null, checkedOn: null }] })
     expect(await screen.findByText(/옛 문서/)).toBeTruthy()

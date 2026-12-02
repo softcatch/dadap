@@ -57,9 +57,10 @@ class OpenAiServiceTest {
     }
 
     @Test
-    @DisplayName("snippet은 근거 본문 앞 200자까지, 잘리면 …")
+    @DisplayName("snippet은 근거 본문 앞 200자까지, 잘리면 …. 펼치기용 text는 청크 전체")
     void snippetLimit() {
         Draft d = OpenAiService.cite("본문[1]", List.of(ev("c", "t", "s", "가".repeat(300))));
         assertThat(d.citations().get(0).snippet()).isEqualTo("가".repeat(200) + "…");
+        assertThat(d.citations().get(0).text()).isEqualTo("가".repeat(300));
     }
 }
