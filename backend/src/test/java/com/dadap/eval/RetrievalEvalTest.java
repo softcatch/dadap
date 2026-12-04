@@ -1,16 +1,9 @@
 package com.dadap.eval;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import com.dadap.ai.Evidence;
 import com.dadap.ai.LawSearch;
-import com.dadap.ai.OpenAiService;
-import com.dadap.knowledge.KnowledgeDoc;
-import com.dadap.knowledge.KnowledgeDocRepository;
-import com.dadap.knowledge.KnowledgeService;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -18,20 +11,10 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicLong;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.document.Document;
-import org.springframework.ai.openai.OpenAiChatModel;
-import org.springframework.ai.openai.OpenAiChatOptions;
-import org.springframework.ai.openai.OpenAiEmbeddingModel;
-import org.springframework.ai.openai.OpenAiEmbeddingOptions;
 import org.springframework.ai.vectorstore.SearchRequest;
-import org.springframework.ai.vectorstore.SimpleVectorStore;
 
 /**
  * 검색 Eval: 정답표 30문항 → 실제 KnowledgeService 조각 → 실제 LawSearch(topK=4) → 정답 근거가 상위 4개에 몇 위로 오나.
@@ -45,7 +28,6 @@ import org.springframework.ai.vectorstore.SimpleVectorStore;
 @EnabledIfEnvironmentVariable(named = "DADAP_EVAL", matches = "1")
 class RetrievalEvalTest {
 
-    static final Path KNOWLEDGE = Path.of("../knowledge");
     static final int PRIMARY = 5, SECONDARY = 1;
 
     /** 정답표 '정답 근거' 칸을 "주된 근거 + … | 보조 근거 + …"로 옮긴 것. 근거는 "파일 번호 + ## 제목" 그대로. */
@@ -96,56 +78,24 @@ class RetrievalEvalTest {
         return sum;
     }
 
-    static final Pattern ROW = Pattern.compile("(?m)^\\| (\\d+) \\| ([^|]+) \\|");
-    static final Pattern TITLE = Pattern.compile("(?m)^#\\s+(.+)$");
-
-    /** 운영과 같은 모델(application.yml의 OPENAI_CHAT_MODEL 기본값). */
-    static OpenAiChatModel chatModel() {
-        return OpenAiChatModel.builder().options(OpenAiChatOptions.builder().apiKey(System.getenv("OPENAI_API_KEY"))
-            .model(System.getenv().getOrDefault("OPENAI_CHAT_MODEL", "gpt-6-luna")).build()).build();
-    }
-
     @Test
     void measure() throws IOException {
-        var embedding = OpenAiEmbeddingModel.builder()
-            .options(OpenAiEmbeddingOptions.builder().apiKey(System.getenv("OPENAI_API_KEY")).model("text-embedding-3-small").build())
-            .build();
-        var store = SimpleVectorStore.builder(embedding).build();
-        var repo = mock(KnowledgeDocRepository.class);
-        var ids = new AtomicLong();
-        when(repo.saveAndFlush(any())).thenAnswer(inv -> {
-            KnowledgeDoc d = inv.getArgument(0);
-            d.id = ids.incrementAndGet();
-            return d;
-        });
-        var knowledge = new KnowledgeService(repo, store, new OpenAiService(ChatClient.builder(chatModel())));
-
-        // 문서 제목 → 파일 번호(01~05). 시드와 같은 방식으로 등록한다
-        Map<String, String> prefix = new LinkedHashMap<>();
-        int chunks = 0;
-        try (Stream<Path> s = Files.list(KNOWLEDGE)) {
-            for (Path f : s.filter(p -> p.getFileName().toString().matches("0\\d-.*\\.md")).sorted().toList()) {
-                String text = Files.readString(f);
-                Matcher t = TITLE.matcher(text);
-                String title = t.find() ? t.group(1).strip() : f.getFileName().toString();
-                prefix.put(title, f.getFileName().toString().substring(0, 2));
-                chunks += knowledge.register(title, null, null, text).chunkCount;
-            }
-        }
+        var index = EvalSupport.index(null);   // 매번 새로 색인한다 — 조각·예시 문의 방식이 측정 대상
+        var store = index.store();
+        var prefix = index.prefix();
         assertThat(prefix.values()).contains("01", "02", "03", "04", "05");
 
         var search = new LawSearch(store);
-        Matcher m = ROW.matcher(Files.readString(KNOWLEDGE.resolve("eval/eval-answer-key.md")));
         var rows = new ArrayList<String>();
         int hits = 0;
         double rr = 0;
         double ndcg = 0;
-        while (m.find()) {
-            int no = Integer.parseInt(m.group(1));
+        for (var row : EvalSupport.answerKey()) {
+            int no = row.no();
             Map<String, Integer> grade = grades(TRUTH.get(no));
-            List<Evidence> top = search.find(m.group(2).strip());
+            List<Evidence> top = search.find(row.question());
             // 상위 20개와 유사도(코사인) — 검색 결과 조각의 점수 표시와 4칸 밖 원인 분류에 쓴다
-            List<Document> wide = store.similaritySearch(SearchRequest.builder().query(m.group(2).strip()).topK(20).build());
+            List<Document> wide = store.similaritySearch(SearchRequest.builder().query(row.question()).topK(20).build());
             var similarity = new java.util.HashMap<String, Double>();
             for (Document d : wide) similarity.putIfAbsent(d.getText(), d.getScore());
             int rank = 0;
@@ -178,9 +128,9 @@ class RetrievalEvalTest {
         }
         assertThat(rows).hasSize(TRUTH.size());
 
-        String label = System.getenv().getOrDefault("DADAP_EVAL_LABEL", "run");
-        String summary = "nDCG@4 %.3f · Hit@4 %d/%d (%.1f%%) · MRR %.3f · 조각 %d개".formatted(ndcg / rows.size(), hits, rows.size(), 100.0 * hits / rows.size(), rr / rows.size(), chunks);
-        Path out = KNOWLEDGE.resolve("eval/results/retrieval-" + label + ".md");
+        String label = EvalSupport.label();
+        String summary = "nDCG@4 %.3f · Hit@4 %d/%d (%.1f%%) · MRR %.3f · 조각 %d개".formatted(ndcg / rows.size(), hits, rows.size(), 100.0 * hits / rows.size(), rr / rows.size(), index.chunks());
+        Path out = EvalSupport.RESULTS.resolve("retrieval-" + label + ".md");
         Files.createDirectories(out.getParent());
         Files.writeString(out, "# 검색 Eval — " + label + "\n\n" + summary + "\n\n| 번호 | 주된 근거 | 순위 | 전체 순위 | nDCG@4 | 상위 4개 (점수 · 유사도) |\n|---|---|---|---|---|---|\n"
             + String.join("\n", rows) + "\n");
