@@ -23,10 +23,11 @@ public class LawSearch {
                 .toList();
     }
 
-    /** OracleVectorStore는 metadata 값을 OracleJsonValue로 돌려준다(toString = JSON 텍스트). JSON으로 풀어 일반 문자열로 바꾼다. */
+    /** OracleVectorStore는 metadata 값을 OracleJsonValue로 돌려준다(toString = JSON 텍스트). JSON으로 풀어 일반 문자열로 바꾼다.
+     *  메모리 VectorStore(검색 Eval)는 일반 문자열 그대로 준다. */
     static String meta(Document d, String key) {
         return Optional.ofNullable(d.getMetadata().get(key))
-                .map(v -> String.valueOf(JsonMapper.shared().readValue(v.toString(), Object.class)))
+                .map(v -> v instanceof String s ? s : String.valueOf(JsonMapper.shared().readValue(v.toString(), Object.class)))
                 .filter(v -> !v.isBlank()).orElse(null);
     }
 }
