@@ -54,6 +54,11 @@ final class EvalSupport {
 
     /** 시드와 같은 방식으로 실제 KnowledgeService가 조각·예시 문의를 만든다. cache가 있으면 그 색인을 다시 쓴다(예시 문의를 고정하고 검색 방식만 비교할 때). */
     static Index index(Path cache) throws IOException {
+        return index(cache, new OpenAiService(chat()));
+    }
+
+    /** ai = 조각마다 예시 문의를 만드는 쪽. 후보 비교(CandidateEvalTest)에서 지시문을 갈아 끼운다. */
+    static Index index(Path cache, com.dadap.ai.AiService ai) throws IOException {
         var embedding = OpenAiEmbeddingModel.builder()
             .options(OpenAiEmbeddingOptions.builder().apiKey(System.getenv("OPENAI_API_KEY")).model("text-embedding-3-small").build())
             .build();
@@ -65,7 +70,7 @@ final class EvalSupport {
             d.id = ids.incrementAndGet();
             return d;
         });
-        var knowledge = new KnowledgeService(repo, store, new OpenAiService(chat()));
+        var knowledge = new KnowledgeService(repo, store, ai);
         boolean cached = cache != null && Files.exists(cache);
         if (cached) store.load(cache.toFile());
 
