@@ -8,7 +8,6 @@ frontend/node_modules/
 frontend/dist/
 .claude/
 demo/README.md
-# 공개 자료(법령·고시·표준약관, knowledge/01~03)만 원격에 둔다. 스토어 화면에서 모은 정책과 직접 만든 가상 자료는 로컬에만
+# 근거 문서(knowledge/01~05)와 Eval 정답표는 원격에 둔다. 실제 스토어 화면에서 모은 정책과 샘플 문의는 로컬에만
 knowledge/stores/
-knowledge/04-*
 knowledge/sample-inquiries.md

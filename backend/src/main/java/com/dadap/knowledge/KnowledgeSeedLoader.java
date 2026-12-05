@@ -27,6 +27,8 @@ public class KnowledgeSeedLoader implements ApplicationRunner {
     private static final Pattern CATEGORY = Pattern.compile("category:\\s*([A-Z]+)");
 
     private static final String FICTION = "(가상)";
+    /** 조각 만드는 방식이 바뀌면 올린다 — 파일이 그대로여도 다시 등록된다. v2: 예시 문의 (이슈 #2) */
+    static final String INDEX_VERSION = "v2-questions\n";
 
     private final KnowledgeDocRepository repo;
     private final KnowledgeService service;
@@ -68,7 +70,7 @@ public class KnowledgeSeedLoader implements ApplicationRunner {
     private void sync(String file, String text, List<KnowledgeDoc> existing) {
         String source = find(SOURCE, text, null);
         if (FICTION.equals(source)) return;   // 가상 정책은 실제 스토어 답변에 섞이면 안 된다
-        String hash = DigestUtils.md5DigestAsHex(text.getBytes(StandardCharsets.UTF_8));
+        String hash = DigestUtils.md5DigestAsHex((INDEX_VERSION + text).getBytes(StandardCharsets.UTF_8));
         String title = find(TITLE, text, file.replaceFirst("\\.md$", ""));
         // seedFile이 없는 옛 자동 등록 문서는 제목으로 찾는다
         List<KnowledgeDoc> old = existing.stream()
