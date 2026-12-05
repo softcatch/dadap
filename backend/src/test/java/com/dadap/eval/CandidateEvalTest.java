@@ -160,7 +160,7 @@ class CandidateEvalTest {
         // DADAP_EVAL_BODYONLY=1: 라벨 효과 확인(2')의 '본문만'과 합친다 — 앞 제목 줄을 빼고, 꼬리표는 예시 문의(questions)만 임베딩
         boolean bodyOnly = "1".equals(System.getenv("DADAP_EVAL_BODYONLY"));
         // DADAP_EVAL_SEARCH=service: 지금 서비스 검색(LawSearch: 상위 8개 → 같은 문서 최대 2개 → 4개)으로 잰다
-        //   linkA·linkB: 근거 연결(04 → 근거 법령)
+        //   linkA·linkB: 근거 연결(04 → 근거 법령) · hier1·hier2: 계층형 검색(작게 찾고 섹션 통째로)
         String mode = System.getenv("DADAP_EVAL_SEARCH");
         boolean service = "service".equals(mode);
         Map<String, List<String>> links = mode != null && mode.startsWith("link") ? links() : null;
@@ -181,6 +181,7 @@ class CandidateEvalTest {
         }
         Map<String, String> prefix = index.prefix();
         Generated rewrite = gen.get("2-4");
+        Hier hier = mode != null && mode.startsWith("hier") ? hier("hier2".equals(mode) ? run : null, prefix) : null;
 
         var rows = new ArrayList<String>();
         int hits = 0;
@@ -193,6 +194,11 @@ class CandidateEvalTest {
             if (links != null) {
                 for (Scored x : linked(store, prefix, links, row.question(), "linkB".equals(mode))) {
                     keys.add(x.key());
+                    sims.add(x.score());
+                }
+            } else if (hier != null) {
+                for (Scored x : hier.find(row.question())) {
+                    keys.add(x.key() + " · 자식 " + hier.children().get(x.key()));
                     sims.add(x.score());
                 }
             } else if (service) {
@@ -254,6 +260,8 @@ class CandidateEvalTest {
             case "service" -> "LawSearch(상위 8개 → 같은 문서 최대 2개 → 4개)";
             case "linkA" -> "근거 연결 A: 상위 8개 + 04 조각마다 연결된 법령 1개(자기 유사도) → 같은 문서 최대 2개 → 4개, 연결표 `generated/links.json`";
             case "linkB" -> "근거 연결 B: 상위 8개 + 04 조각마다 연결된 법령 1개(04 점수 이어받기) → 같은 문서 최대 2개 → 4개, 연결표 `generated/links.json`";
+            case "hier1" -> "계층형 1: 자식(법령 항·호, 04 본문) 상위 50개 → 섹션으로 묶음(최고 점수) → 같은 문서 최대 2개 → 섹션 4개, 자식 목록 `generated/hierarchy-children.md`";
+            case "hier2" -> "계층형 2: 계층형 1 자식 + 예시 문의 한 줄씩 자식 → 상위 50개 → 섹션으로 묶음 → 같은 문서 최대 2개 → 섹션 4개";
             default -> throw new IllegalArgumentException(mode);
         };
     }
@@ -368,6 +376,74 @@ class CandidateEvalTest {
         Files.createDirectories(GENERATED);
         Files.writeString(file, JsonMapper.shared().writerWithDefaultPrettyPrinter().writeValueAsString(root) + "\n");
         return out;
+    }
+
+    /** 계층형 검색: 자식(작은 조각)으로 찾고, 자식이 속한 섹션(부모)으로 묶어 섹션을 고른다. */
+    record Hier(SimpleVectorStore store, Map<String, Integer> children) {
+        List<Scored> find(String q) {
+            var best = new LinkedHashMap<String, Double>();   // 부모 → 가장 가까운 자식 점수(결과가 점수순이라 처음 나온 값)
+            for (Document d : store.similaritySearch(SearchRequest.builder().query(q).topK(50).build()))
+                best.putIfAbsent((String) d.getMetadata().get("parent"), d.getScore());
+            var ranked = new ArrayList<Scored>();
+            best.forEach((k, v) -> ranked.add(new Scored(k, v)));
+            return perDocMax2(ranked);
+        }
+    }
+
+    /** 법령 항·호 표시: ①~⑳, 1., 1), 가., ㅇ/o 글머리, "- " */
+    static final java.util.regex.Pattern ITEM = java.util.regex.Pattern.compile("^([①-⑳]|\\d+\\.|\\d+\\)|[가-하]\\.|[ㅇo]\\s|- )");
+
+    /** 법령(01·02·03·05) 섹션은 항·호 줄에서 나누고(이어지는 줄은 앞 항목에 붙임), 04와 문서 머리말은 통째로 하나. */
+    static List<String> items(String key, String body) {
+        if (key.startsWith("04 ") || INTRO.contains(key)) return List.of(body);
+        var out = new ArrayList<String>();
+        var cur = new StringBuilder();
+        for (String line : body.split("\n")) {
+            String t = line.strip();
+            if (t.isEmpty()) continue;
+            if (ITEM.matcher(t).find() && !cur.isEmpty()) {
+                out.add(cur.toString());
+                cur.setLength(0);
+            }
+            if (!cur.isEmpty()) cur.append(' ');
+            cur.append(t);
+        }
+        if (!cur.isEmpty()) out.add(cur.toString());
+        return out;
+    }
+
+    /** run이 있으면 그 회차 2-1 예시 문의를 한 줄씩 자식으로 더한다(계층형 2). 자식은 제목·꼬리표 없이 글만 임베딩한다. */
+    static Hier hier(String run, Map<String, String> prefix) throws IOException {
+        var docs = new ArrayList<Document>();
+        var counts = new LinkedHashMap<String, Integer>();
+        var review = new StringBuilder("# 계층형 검색 자식 목록\n\n법령(01·02·03·05)은 항·호 줄에서 나누고, 04와 문서 머리말은 섹션 통째로 하나다. 예시 문의 자식(계층형 2)은 여기 없다.\n");
+        for (var e : sections().entrySet()) {
+            List<String> it = items(e.getKey(), e.getValue());
+            counts.put(e.getKey(), it.size());
+            review.append("\n## ").append(e.getKey()).append(" (").append(it.size()).append(")\n");
+            for (String t : it) {
+                review.append("- ").append(t).append('\n');
+                docs.add(new Document(t, Map.of("parent", e.getKey())));
+            }
+        }
+        Files.writeString(GENERATED.resolve("hierarchy-children.md"), review);
+        if (run != null)
+            for (JsonNode n : JsonMapper.shared().readTree(Files.readString(GENERATED.resolve("2-1-run" + run + ".json"))).get("items")) {
+                String in = n.get("input").asString();   // "[문서 제목 > 섹션 제목]"
+                String inner = in.substring(1, in.length() - 1);
+                int k = inner.indexOf(" > ");
+                String parent = prefix.get(inner.substring(0, k)) + " " + inner.substring(k + 3);
+                for (String line : n.get("text").asString().split("\n"))
+                    if (!line.isBlank()) {
+                        docs.add(new Document(line.strip(), Map.of("parent", parent)));
+                        counts.merge(parent, 1, Integer::sum);
+                    }
+            }
+        var store = SimpleVectorStore.builder(org.springframework.ai.openai.OpenAiEmbeddingModel.builder()
+            .options(org.springframework.ai.openai.OpenAiEmbeddingOptions.builder().apiKey(System.getenv("OPENAI_API_KEY")).model("text-embedding-3-small").build())
+            .metadataMode(org.springframework.ai.document.MetadataMode.NONE).build()).build();
+        store.add(docs);
+        return new Hier(store, counts);
     }
 
     /** 상위 4개. 일반화한 문의가 있으면 원문·일반화 문의로 각각 8개를 찾아, 조각마다 높은 유사도로 합친 뒤 4개. */
