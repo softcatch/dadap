@@ -73,7 +73,7 @@ class KnowledgeSeedLoaderTest {
         old.id = 5L;
         old.title = "문서";
         old.seedFile = "a.md";
-        old.hash = DigestUtils.md5DigestAsHex("# 문서\n본문".getBytes(StandardCharsets.UTF_8));
+        old.hash = DigestUtils.md5DigestAsHex((KnowledgeSeedLoader.INDEX_VERSION + "# 문서\n본문").getBytes(StandardCharsets.UTF_8));
         when(repo.findAll()).thenReturn(List.of(old));
         run("sk-test");
         verify(service, never()).register(anyString(), any(), any(), anyString());
@@ -83,6 +83,21 @@ class KnowledgeSeedLoaderTest {
         var order = inOrder(service);
         order.verify(service).register(eq("문서"), any(), any(), anyString());
         order.verify(service).delete(5L);
+    }
+
+    @Test
+    @DisplayName("조각 방식 버전이 바뀌면 파일이 그대로여도 다시 등록한다")
+    void reindexOnVersionChange() throws Exception {
+        Files.writeString(dir.resolve("a.md"), "# 문서\n본문");
+        KnowledgeDoc old = new KnowledgeDoc();
+        old.id = 5L;
+        old.title = "문서";
+        old.seedFile = "a.md";
+        old.hash = DigestUtils.md5DigestAsHex("# 문서\n본문".getBytes(StandardCharsets.UTF_8));   // 예시 문의 전(버전 없음)
+        when(repo.findAll()).thenReturn(List.of(old));
+        run("sk-test");
+        verify(service).register(eq("문서"), any(), any(), anyString());
+        verify(service).delete(5L);
     }
 
     @Test

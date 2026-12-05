@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 
 import com.dadap.ai.Evidence;
 import com.dadap.ai.LawSearch;
+import com.dadap.ai.OpenAiService;
 import com.dadap.knowledge.KnowledgeDoc;
 import com.dadap.knowledge.KnowledgeDocRepository;
 import com.dadap.knowledge.KnowledgeService;
@@ -23,7 +24,10 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.document.Document;
+import org.springframework.ai.openai.OpenAiChatModel;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.openai.OpenAiEmbeddingModel;
 import org.springframework.ai.openai.OpenAiEmbeddingOptions;
 import org.springframework.ai.vectorstore.SearchRequest;
@@ -34,7 +38,7 @@ import org.springframework.ai.vectorstore.SimpleVectorStore;
  * - nDCG@4(선형): 주된 근거 5점·보조 근거 1점·나머지 0점, 순위 할인 log2(순위+1). 사이킷런 ndcg_score와 같은 선형 이득.
  *   5점인 이유: 주된 근거가 4위(5 ÷ log2 5 = 2.15)여도 보조 근거 3개가 1~3위(1 + 0.63 + 0.5 = 2.13)인 것보다 높게.
  * - Hit@4·MRR: 주된 근거 중 하나라도 4칸 안에 있나, 가장 높이 나온 주된 근거 순위의 역수.
- * 임베딩만 부른다(채팅 LLM 없음). DB 대신 메모리 VectorStore — 코사인 유사도라 Oracle(COSINE)과 순위가 같다.
+ * 임베딩 + 조각마다 예시 문의 LLM 1회(색인할 때만, 문의마다 부르지 않는다). DB 대신 메모리 VectorStore — 코사인 유사도라 Oracle(COSINE)과 순위가 같다.
  * 실행: DADAP_EVAL=1 DADAP_EVAL_LABEL=baseline ./gradlew test --tests '*RetrievalEvalTest' --rerun
  * 결과: knowledge/eval/results/retrieval-{label}.md
  */
@@ -95,6 +99,12 @@ class RetrievalEvalTest {
     static final Pattern ROW = Pattern.compile("(?m)^\\| (\\d+) \\| ([^|]+) \\|");
     static final Pattern TITLE = Pattern.compile("(?m)^#\\s+(.+)$");
 
+    /** 운영과 같은 모델(application.yml의 OPENAI_CHAT_MODEL 기본값). */
+    static OpenAiChatModel chatModel() {
+        return OpenAiChatModel.builder().options(OpenAiChatOptions.builder().apiKey(System.getenv("OPENAI_API_KEY"))
+            .model(System.getenv().getOrDefault("OPENAI_CHAT_MODEL", "gpt-6-luna")).build()).build();
+    }
+
     @Test
     void measure() throws IOException {
         var embedding = OpenAiEmbeddingModel.builder()
@@ -108,7 +118,7 @@ class RetrievalEvalTest {
             d.id = ids.incrementAndGet();
             return d;
         });
-        var knowledge = new KnowledgeService(repo, store);
+        var knowledge = new KnowledgeService(repo, store, new OpenAiService(ChatClient.builder(chatModel())));
 
         // 문서 제목 → 파일 번호(01~05). 시드와 같은 방식으로 등록한다
         Map<String, String> prefix = new LinkedHashMap<>();
@@ -174,6 +184,13 @@ class RetrievalEvalTest {
         Files.createDirectories(out.getParent());
         Files.writeString(out, "# 검색 Eval — " + label + "\n\n" + summary + "\n\n| 번호 | 주된 근거 | 순위 | 전체 순위 | nDCG@4 | 상위 4개 (점수 · 유사도) |\n|---|---|---|---|---|---|\n"
             + String.join("\n", rows) + "\n");
+        // 원인 분석용: 조각마다 붙은 예시 문의
+        var qs = new StringBuilder("# 예시 문의 — " + label + "\n");
+        store.similaritySearch(SearchRequest.builder().query("반품").topK(1000).build()).stream()
+            .sorted(java.util.Comparator.comparing(d -> prefix.get((String) d.getMetadata().get("title")) + d.getMetadata().get("section")))
+            .forEach(d -> qs.append("\n## ").append(prefix.get((String) d.getMetadata().get("title"))).append(' ').append(d.getMetadata().get("section"))
+                .append('\n').append(d.getMetadata().getOrDefault("questions", "")).append('\n'));
+        Files.writeString(out.resolveSibling("questions-" + label + ".md"), qs);
         System.out.println("[retrieval-eval] " + label + ": " + summary);
     }
 }

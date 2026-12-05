@@ -9,6 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.dadap.ai.AiService;
 import com.dadap.common.Category;
 import java.util.List;
 import java.util.Map;
@@ -25,7 +26,8 @@ class KnowledgeServiceTest {
 
     private final KnowledgeDocRepository repo = mock(KnowledgeDocRepository.class);
     private final VectorStore vectorStore = mock(VectorStore.class);
-    private final KnowledgeService service = new KnowledgeService(repo, vectorStore);
+    private final AiService ai = mock(AiService.class);
+    private final KnowledgeService service = new KnowledgeService(repo, vectorStore, ai);
 
     @BeforeEach
     void giveId() {
@@ -66,6 +68,22 @@ class KnowledgeServiceTest {
             .containsExactly("다답몰 운영정책", "배송 — 출고 시점");
         assertThat(chunks.get(1).getMetadata())
             .containsAllEntriesOf(Map.of("docId", 7, "title", "운영정책", "url", "", "checkedOn", "2026-11-27"));
+    }
+
+    @Test
+    @DisplayName("예시 문의는 metadata(임베딩용)에만 넣고 본문(초안 근거)에는 넣지 않는다")
+    void questionsInMetadata() {
+        when(ai.questions("[운영정책 > 환불]\n환급은 3영업일 이내.")).thenReturn("환불 언제 돼요?");
+        Document d = registered("## 환불\n환급은 3영업일 이내.").get(0);
+        assertThat(d.getMetadata()).containsEntry("questions", "환불 언제 돼요?");
+        assertThat(d.getText()).doesNotContain("환불 언제");
+    }
+
+    @Test
+    @DisplayName("예시 문의 생성이 실패해도 조각은 질문 없이 등록한다")
+    void questionsFail() {
+        when(ai.questions(anyString())).thenThrow(new IllegalStateException("x"));
+        assertThat(registered("## 환불\n본문").get(0).getMetadata()).containsEntry("questions", "");
     }
 
     @Test

@@ -1,11 +1,14 @@
 package com.dadap.knowledge;
 
+import com.dadap.ai.AiService;
 import com.dadap.common.Category;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.data.domain.Sort;
@@ -14,19 +17,23 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/** 문서 등록(조각내기 → VectorStore) · 목록 · 삭제. 조각 metadata: docId, title, section, url, checkedOn. */
+/** 문서 등록(조각내기 → 예시 문의 → VectorStore) · 목록 · 삭제. 조각 metadata: docId, title, section, url, checkedOn, questions. */
 @Service
 public class KnowledgeService {
+
+    private static final Logger log = LoggerFactory.getLogger(KnowledgeService.class);
 
     private static final int MAX_CHUNK = 800;
     private static final Pattern FETCHED = Pattern.compile("fetched:\\s*(\\d{4}-\\d{2}-\\d{2})");
 
     private final KnowledgeDocRepository repo;
     private final VectorStore vectorStore;
+    private final AiService ai;
 
-    public KnowledgeService(KnowledgeDocRepository repo, VectorStore vectorStore) {
+    public KnowledgeService(KnowledgeDocRepository repo, VectorStore vectorStore, AiService ai) {
         this.repo = repo;
         this.vectorStore = vectorStore;
+        this.ai = ai;
     }
 
     public List<KnowledgeDoc> list() {
@@ -43,17 +50,28 @@ public class KnowledgeService {
         doc.checkedOn = fetched.find() ? fetched.group(1) : LocalDate.now().toString();   // 직접 올린 문서는 올린 날
         repo.saveAndFlush(doc);
 
-        List<Document> chunks = new ArrayList<>();
-        for (String[] c : chunk(text, title)) {
+        // 예시 문의는 metadata에 둔다 — 임베딩에는 들어가고(MetadataMode.EMBED) 초안 LLM에 주는 본문(getText)에는 안 들어간다
+        // ponytail: 조각마다 LLM 1회를 공용 풀로 병렬 호출. 문서가 커져 호출이 몰리면 전용 풀·배치로
+        List<Document> chunks = chunk(text, title).parallelStream().map(c -> {
+            String body = "[" + title + " > " + c[0] + "]\n" + c[1];   // 조각만 봐도 어느 문서의 어느 조문인지 알 수 있게 제목을 앞에 붙인다
             // OracleVectorStore는 Long metadata를 조용히 버린다(String·Integer·Float·Double·Boolean만 저장) → int로 넣는다
-            // 조각만 봐도 어느 문서의 어느 조문인지 알 수 있게 제목을 앞에 붙인다
-            chunks.add(new Document("[" + title + " > " + c[0] + "]\n" + c[1], Map.of("docId", doc.id.intValue(), "title", title, "section", c[0],
-                    "url", sourceUrl == null ? "" : sourceUrl, "checkedOn", doc.checkedOn)));
-        }
+            return new Document(body, Map.<String, Object>of("docId", doc.id.intValue(), "title", title, "section", c[0],
+                    "url", sourceUrl == null ? "" : sourceUrl, "checkedOn", doc.checkedOn, "questions", questions(body)));
+        }).toList();
         if (chunks.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "문서에 본문이 없습니다");
         vectorStore.add(chunks);
         doc.chunkCount = chunks.size();
         return doc;
+    }
+
+    /** 실패해도 등록은 계속한다 — 예시 문의 없이 본문만으로 검색된다. */
+    private String questions(String chunk) {
+        try {
+            return java.util.Objects.requireNonNullElse(ai.questions(chunk), "");
+        } catch (RuntimeException e) {
+            log.warn("예시 문의 생성 실패 → 본문만 등록: {}", e.getClass().getSimpleName());
+            return "";
+        }
     }
 
     @Transactional

@@ -6,6 +6,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.dadap.ai.AiService;
 import com.dadap.ai.Evidence;
 import com.dadap.ai.LawSearch;
 import com.dadap.knowledge.KnowledgeDoc;
@@ -67,7 +68,7 @@ class LabelEvalTest {
             d.id = ids.incrementAndGet();
             return d;
         });
-        var knowledge = new KnowledgeService(repo, capture);
+        var knowledge = new KnowledgeService(repo, capture, mock(AiService.class));   // 예시 문의 없음(개선 전 조각)
         Map<String, String> prefix = new LinkedHashMap<>();
         try (Stream<Path> s = Files.list(KNOWLEDGE)) {
             for (Path f : s.filter(p -> p.getFileName().toString().matches("0\\d-.*\\.md")).sorted().toList()) {

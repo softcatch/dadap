@@ -37,6 +37,11 @@ class FakeAiConfig {
                 return new AiResult("문의 주셔서 감사합니다. 확인 후 안내드리겠습니다[1].",
                         List.of(Citation.of(1, evidence.getFirst())), "fake", delay.toMillis());
             }
+
+            @Override
+            public String questions(String chunk) {
+                return "";
+            }
         };
     }
 
