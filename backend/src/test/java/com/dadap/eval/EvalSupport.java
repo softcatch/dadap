@@ -31,6 +31,8 @@ final class EvalSupport {
 
     static final Path KNOWLEDGE = Path.of("../knowledge");
     static final Path RESULTS = KNOWLEDGE.resolve("eval/results");
+    /** 예시 문의를 고정한 색인. 처음 한 번 만들어 저장하고, 검색 방식만 바꿔 비교할 때 다시 쓴다. */
+    static final Path INDEX = Path.of("build/eval/index-questions.json");
     static final Pattern TITLE = Pattern.compile("(?m)^#\\s+(.+)$");
 
     record Index(SimpleVectorStore store, Map<String, String> prefix, int chunks) {}
@@ -78,6 +80,7 @@ final class EvalSupport {
                 if (!cached) chunks += knowledge.register(title, null, null, text).chunkCount;
             }
         }
+        if (cached) chunks = store.similaritySearch(org.springframework.ai.vectorstore.SearchRequest.builder().query("반품").topK(1000).build()).size();
         if (cache != null && !cached) {
             Files.createDirectories(cache.getParent());
             store.save(cache.toFile());

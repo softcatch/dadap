@@ -80,7 +80,8 @@ class RetrievalEvalTest {
 
     @Test
     void measure() throws IOException {
-        var index = EvalSupport.index(null);   // 매번 새로 색인한다 — 조각·예시 문의 방식이 측정 대상
+        // 기본은 매번 새로 색인한다(조각·예시 문의 방식이 측정 대상). DADAP_EVAL_CACHED=1이면 저장해 둔 색인(예시 문의 고정)으로 검색 방식만 비교한다
+        var index = EvalSupport.index("1".equals(System.getenv("DADAP_EVAL_CACHED")) ? EvalSupport.INDEX : null);
         var store = index.store();
         var prefix = index.prefix();
         assertThat(prefix.values()).contains("01", "02", "03", "04", "05");
