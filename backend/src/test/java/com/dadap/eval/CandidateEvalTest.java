@@ -157,6 +157,25 @@ class CandidateEvalTest {
         };
         var index = EvalSupport.index(null, ai);
         SimpleVectorStore store = index.store();
+        // DADAP_EVAL_BODYONLY=1: 라벨 효과 확인(2')의 '본문만'과 합친다 — 앞 제목 줄을 빼고, 꼬리표는 예시 문의(questions)만 임베딩
+        boolean bodyOnly = "1".equals(System.getenv("DADAP_EVAL_BODYONLY"));
+        // DADAP_EVAL_SEARCH=service: 지금 서비스 검색(LawSearch: 상위 8개 → 같은 문서 최대 2개 → 4개)으로 잰다
+        boolean service = "service".equals(System.getenv("DADAP_EVAL_SEARCH"));
+        if (bodyOnly) {
+            var formatter = org.springframework.ai.document.DefaultContentFormatter.builder()
+                .withExcludedEmbedMetadataKeys("docId", "title", "section", "url", "checkedOn", "distance").build();
+            var plain = SimpleVectorStore.builder(org.springframework.ai.openai.OpenAiEmbeddingModel.builder()
+                .options(org.springframework.ai.openai.OpenAiEmbeddingOptions.builder().apiKey(System.getenv("OPENAI_API_KEY")).model("text-embedding-3-small").build())
+                .build()).build();
+            plain.add(store.similaritySearch(SearchRequest.builder().query("반품").topK(1000).build()).stream().map(d -> {
+                var m = new LinkedHashMap<>(d.getMetadata());
+                m.remove("distance");
+                var doc = new Document(d.getText().substring(d.getText().indexOf('\n') + 1), m);
+                doc.setContentFormatter(formatter);
+                return doc;
+            }).toList());
+            store = plain;
+        }
         Map<String, String> prefix = index.prefix();
         Generated rewrite = gen.get("2-4");
 
@@ -166,17 +185,30 @@ class CandidateEvalTest {
         for (var row : EvalSupport.answerKey()) {
             Map<String, Integer> grade = RetrievalEvalTest.grades(RetrievalEvalTest.TRUTH.get(row.no()));
             String general = rewrite == null ? null : rewrite.get(row.question(), "문의");
-            List<Document> top = top4(store, row.question(), general);
+            var keys = new ArrayList<String>();
+            var sims = new ArrayList<Double>();
+            if (service) {
+                var sim = new java.util.HashMap<String, Double>();
+                for (Document d : store.similaritySearch(SearchRequest.builder().query(row.question()).topK(20).build())) sim.putIfAbsent(d.getText(), d.getScore());
+                for (Evidence e : new com.dadap.ai.LawSearch(store).find(row.question())) {
+                    keys.add(prefix.get(e.title()) + " " + e.section());
+                    sims.add(sim.getOrDefault(e.text(), Double.NaN));
+                }
+            } else {
+                for (Document d : top4(store, row.question(), general)) {
+                    keys.add(prefix.get((String) d.getMetadata().get("title")) + " " + d.getMetadata().get("section"));
+                    sims.add(d.getScore());
+                }
+            }
             int rank = 0;
             var gains = new ArrayList<Integer>();
             var got = new ArrayList<String>();
             var seen = new HashSet<String>();
-            for (int i = 0; i < top.size(); i++) {
-                Document d = top.get(i);
-                String key = prefix.get((String) d.getMetadata().get("title")) + " " + d.getMetadata().get("section");
+            for (int i = 0; i < keys.size(); i++) {
+                String key = keys.get(i);
                 int g = seen.add(key) ? grade.getOrDefault(key, 0) : 0;
                 gains.add(g);
-                got.add("%s (%d · %.3f)".formatted(key, g, d.getScore()));
+                got.add("%s (%d · %.3f)".formatted(key, g, sims.get(i)));
                 if (rank == 0 && g == RetrievalEvalTest.PRIMARY) rank = i + 1;
             }
             double score = RetrievalEvalTest.dcg(gains) / RetrievalEvalTest.dcg(grade.values().stream().sorted(Comparator.reverseOrder()).limit(4).toList());
@@ -199,12 +231,12 @@ class CandidateEvalTest {
             ndcg / 30, hits, 100.0 * hits / 30, rr / 30, index.chunks(), calls);
         String header = rewrite == null ? "| 번호 | 순위 | nDCG@4 | 상위 4개 (점수 · 유사도) |\n|---|---|---|---|\n"
             : "| 번호 | 순위 | nDCG@4 | 상위 4개 (점수 · 유사도) | 일반화한 문의 |\n|---|---|---|---|---|\n";
-        Path out = EvalSupport.RESULTS.resolve("candidates/" + candidate + "-run" + run + ".md");
+        Path out = EvalSupport.RESULTS.resolve("candidates/" + candidate + (bodyOnly ? "-body" : "") + (service ? "-service" : "") + "-run" + run + ".md");
         Files.createDirectories(out.getParent());
         Files.writeString(out, "# 예시 문의 후보 비교 — " + candidate + " · " + run + "회차\n\n" + summary
-            + "\n\n검색: 상위 4개 그대로(같은 문서 최대 2개 규칙 전). 생성 글: `generated/"
+            + "\n\n검색: " + (service ? "LawSearch(상위 8개 → 같은 문서 최대 2개 → 4개)" : "상위 4개 그대로(같은 문서 최대 2개 규칙 전)") + ". 생성 글: `generated/"
             + String.join("-run" + run + ".json`, `generated/", parts) + "-run" + run + ".json`\n\n" + header + String.join("\n", rows) + "\n");
-        System.out.println("[candidate-eval] " + candidate + " run" + run + ": " + summary);
+        System.out.println("[candidate-eval] " + candidate + (bodyOnly ? " 본문만" : "") + (service ? " 서비스검색" : "") + " run" + run + ": " + summary);
     }
 
     /** 상위 4개. 일반화한 문의가 있으면 원문·일반화 문의로 각각 8개를 찾아, 조각마다 높은 유사도로 합친 뒤 4개. */
