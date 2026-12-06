@@ -2,6 +2,7 @@ package com.dadap.ai;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.ai.document.Document;
@@ -10,10 +11,10 @@ import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
-/** 근거 문서 벡터 검색(임베딩 호출 1회). 유사도 상위 8개에서 같은 문서는 최대 2개씩, 4개를 고른다. */
+/** 근거 문서 계층형 검색(임베딩 호출 1회). 자식 문장 상위 50개를 청크로 묶고(가장 가까운 자식 점수), 같은 문서는 최대 2개씩 청크 4개를 고른다. */
 @Component
 public class LawSearch {
-    static final int TOP = 4, POOL = 8, PER_DOC = 2;
+    static final int TOP = 4, POOL = 50, PER_DOC = 2;
 
     private final VectorStore vectorStore;
 
@@ -21,12 +22,15 @@ public class LawSearch {
         this.vectorStore = vectorStore;
     }
 
-    // 고객 말투로 쓴 운영정책(04) 조각이 같은 주제의 법령 조문을 4칸 밖으로 밀어내던 문제 (이슈 #2)
+    // 긴 법령 청크는 벡터 하나로 만들면 핵심이 흐려져 7~20위로 밀리던 문제 → 작은 문장으로 찾고 청크 통째로 준다 (이슈 #6)
+    // 50개인 이유: 한 청크의 자식들이 상위를 다 차지해도 청크 4개를 채울 수 있게
     public List<Evidence> find(String maskedText) {
         List<Evidence> out = new ArrayList<>(), rest = new ArrayList<>();
+        var seen = new HashSet<String>();
         var perDoc = new HashMap<String, Integer>();
         for (Document d : vectorStore.similaritySearch(SearchRequest.builder().query(maskedText).topK(POOL).build())) {
-            var e = new Evidence(null, meta(d, "title"), meta(d, "section"), d.getText(), meta(d, "url"), meta(d, "title"), meta(d, "checkedOn"));
+            if (!seen.add(String.valueOf(meta(d, "chunk")))) continue;   // 결과가 점수순이라 처음 나온 자식이 그 청크의 점수
+            var e = new Evidence(null, meta(d, "title"), meta(d, "section"), meta(d, "parent"), meta(d, "url"), meta(d, "title"), meta(d, "checkedOn"));
             (perDoc.merge(String.valueOf(e.title()), 1, Integer::sum) <= PER_DOC ? out : rest).add(e);
         }
         for (Evidence e : rest) if (out.size() < TOP) out.add(e);   // 문서 종류가 적으면 남은 자리는 순위대로 채운다

@@ -16,6 +16,7 @@ spring:
       api-key: ${OPENAI_API_KEY:missing}
       chat.options.model: ${OPENAI_CHAT_MODEL:gpt-6-luna}
       embedding.options.model: text-embedding-3-small
+      embedding.metadata-mode: none   # 자식 글만 임베딩 — 제목 등 metadata를 섞으면 점수가 떨어짐(이슈 #2 라벨 빼기)
     vectorstore.oracle:
       initialize-schema: true
       dimensions: 1536

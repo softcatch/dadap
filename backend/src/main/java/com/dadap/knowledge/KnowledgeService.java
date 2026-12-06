@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/** 문서 등록(조각내기 → 예시 문의 → VectorStore) · 목록 · 삭제. 조각 metadata: docId, title, section, url, checkedOn, questions. */
+/** 문서 등록(청크 → 자식 문장·예시 문의 → VectorStore) · 목록 · 삭제. 자식 metadata: docId, chunk, title, section, url, checkedOn, parent(청크 본문). */
 @Service
 public class KnowledgeService {
 
@@ -50,17 +50,23 @@ public class KnowledgeService {
         doc.checkedOn = fetched.find() ? fetched.group(1) : LocalDate.now().toString();   // 직접 올린 문서는 올린 날
         repo.saveAndFlush(doc);
 
-        // 예시 문의는 metadata에 둔다 — 임베딩에는 들어가고(MetadataMode.EMBED) 초안 LLM에 주는 본문(getText)에는 안 들어간다
-        // ponytail: 조각마다 LLM 1회를 공용 풀로 병렬 호출. 문서가 커져 호출이 몰리면 전용 풀·배치로
-        List<Document> chunks = chunk(text, title).parallelStream().map(c -> {
-            String body = "[" + title + " > " + c[0] + "]\n" + c[1];   // 조각만 봐도 어느 문서의 어느 조문인지 알 수 있게 제목을 앞에 붙인다
+        // 계층형 검색: 청크(부모)를 작은 문장(자식)으로 나눠 자식마다 벡터 하나. 자식 글만 임베딩한다(metadata-mode: none).
+        // 부모 본문은 자식 metadata "parent"에 두고, 검색은 자식으로 찾아 부모 본문을 초안 근거로 준다 (이슈 #6)
+        // ponytail: 청크마다 LLM 1회를 공용 풀로 병렬 호출. 문서가 커져 호출이 몰리면 전용 풀·배치로
+        List<String[]> parents = chunk(text, title);
+        List<Document> chunks = java.util.stream.IntStream.range(0, parents.size()).parallel().boxed().flatMap(i -> {
+            String[] c = parents.get(i);
             // OracleVectorStore는 Long metadata를 조용히 버린다(String·Integer·Float·Double·Boolean만 저장) → int로 넣는다
-            return new Document(body, Map.<String, Object>of("docId", doc.id.intValue(), "title", title, "section", c[0],
-                    "url", sourceUrl == null ? "" : sourceUrl, "checkedOn", doc.checkedOn, "questions", questions(body)));
+            Map<String, Object> meta = Map.of("docId", doc.id.intValue(), "chunk", doc.id + "#" + i, "title", title, "section", c[0],
+                    "url", sourceUrl == null ? "" : sourceUrl, "checkedOn", doc.checkedOn, "parent", c[1]);
+            var children = new ArrayList<>(items(c[1]));
+            // 예시 문의는 문서·섹션 제목을 보고 써야 하므로 생성 입력에만 제목을 붙인다
+            for (String q : questions("[" + title + " > " + c[0] + "]\n" + c[1]).split("\n")) if (!q.isBlank()) children.add(q.strip());
+            return children.stream().map(t -> new Document(t, meta));
         }).toList();
         if (chunks.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "문서에 본문이 없습니다");
         vectorStore.add(chunks);
-        doc.chunkCount = chunks.size();
+        doc.chunkCount = parents.size();
         return doc;
     }
 
@@ -81,6 +87,27 @@ public class KnowledgeService {
         repo.deleteById(id);
     }
 
+    /** 법령 항·호 표시: ①~⑳, 1., 1), 가., ㅇ/o 글머리, "- " */
+    private static final Pattern ITEM = Pattern.compile("^([①-⑳]|\\d+\\.|\\d+\\)|[가-하]\\.|[ㅇo]\\s|- )");
+
+    /** 항·호 줄에서 나누고 이어지는 줄은 앞 항목에 붙인다. 항·호 표시가 없는 청크(운영정책 등)는 통째로 하나. */
+    static List<String> items(String body) {
+        var out = new ArrayList<String>();
+        var cur = new StringBuilder();
+        for (String line : body.split("\n")) {
+            String t = line.strip();
+            if (t.isEmpty()) continue;
+            if (ITEM.matcher(t).find() && !cur.isEmpty()) {
+                out.add(cur.toString());
+                cur.setLength(0);
+            }
+            if (!cur.isEmpty()) cur.append(' ');
+            cur.append(t);
+        }
+        if (!cur.isEmpty()) out.add(cur.toString());
+        return out;
+    }
+
     /** `#`/`##` 제목으로 섹션을 나누고, 800자를 넘으면 문단(빈 줄) 경계로 다시 나눈다. 반환: {섹션 제목, 본문}. */
     private static List<String[]> chunk(String text, String defaultSection) {
         List<String[]> out = new ArrayList<>();
@@ -88,7 +115,7 @@ public class KnowledgeService {
         var body = new StringBuilder();
         for (String line : text.replace("\r\n", "\n").split("\n")) {
             String t = line.strip();
-            if (t.startsWith("<!--") && t.endsWith("-->")) continue;   // 출처 주석은 조각에 넣지 않는다
+            if (t.startsWith("<!--") && t.endsWith("-->")) continue;   // 출처 주석은 청크에 넣지 않는다
             if (t.startsWith("# ") || t.startsWith("## ")) {
                 split(section, body.toString(), out);
                 section = t.replaceFirst("^#+\\s*", "");
@@ -101,7 +128,7 @@ public class KnowledgeService {
         return out;
     }
 
-    // ponytail: 문단 하나가 800자를 넘으면 그 문단은 통째로 한 조각. 긴 문단이 흔해지면 문장 단위 분할 추가
+    // ponytail: 문단 하나가 800자를 넘으면 그 문단은 통째로 한 청크. 긴 문단이 흔해지면 문장 단위 분할 추가
     private static void split(String section, String body, List<String[]> out) {
         var cur = new StringBuilder();
         for (String para : body.strip().split("\n\\s*\n")) {

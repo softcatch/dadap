@@ -18,15 +18,22 @@ class LawSearchTest {
 
     private final VectorStore store = mock(VectorStore.class);
 
-    /** "A1" = 문서 A의 첫 조각. 유사도 순서대로 돌려준다. */
+    /** "A1" = 문서 A의 첫 청크에 속한 자식 문장. 유사도 순서대로 돌려준다. */
     private List<String> find(String... ranked) {
         when(store.similaritySearch(any(SearchRequest.class))).thenReturn(Stream.of(ranked)
-            .map(r -> new Document(r, Map.of("title", r.substring(0, 1), "section", r))).toList());
+            .map(r -> new Document("자식 " + r, Map.of("title", r.substring(0, 1), "section", r, "chunk", r, "parent", "본문 " + r))).toList());
         return new LawSearch(store).find("q").stream().map(Evidence::section).toList();
     }
 
     @Test
-    @DisplayName("상위 8개에서 같은 문서는 최대 2개까지, 유사도 순서로 4개")
+    @DisplayName("같은 청크의 자식이 여러 개 걸리면 청크 하나로 묶고, 근거 본문은 자식이 아니라 청크 본문")
+    void groupsChildren() {
+        assertThat(find("A1", "A1", "B1", "A1", "C1", "D1")).containsExactly("A1", "B1", "C1", "D1");
+        assertThat(new LawSearch(store).find("q").get(0).text()).isEqualTo("본문 A1");
+    }
+
+    @Test
+    @DisplayName("상위 50개에서 같은 문서는 최대 2개까지, 유사도 순서로 4개")
     void capsPerDoc() {
         assertThat(find("A1", "A2", "A3", "B1", "A4", "C1", "B2", "A5")).containsExactly("A1", "A2", "B1", "C1");
     }
