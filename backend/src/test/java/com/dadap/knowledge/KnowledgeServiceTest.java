@@ -43,14 +43,17 @@ class KnowledgeServiceTest {
         KnowledgeDoc doc = service.register("운영정책", Category.RETURN, null, text);
         ArgumentCaptor<List<Document>> captor = ArgumentCaptor.forClass(List.class);
         verify(vectorStore).add(captor.capture());
-        assertThat(doc.chunkCount).isEqualTo(captor.getValue().size());
         return captor.getValue();
+    }
+
+    private static List<Object> parents(List<Document> docs) {
+        return docs.stream().map(d -> d.getMetadata().get("parent")).distinct().toList();
     }
 
     @Test
     @DisplayName("#·## 제목으로 섹션을 나누고, 출처 주석은 빼고, ###는 본문으로 둔다")
     void splitsBySection() {
-        List<Document> chunks = registered("""
+        List<Document> docs = registered("""
             # 다답몰 운영정책
             <!-- source: (가상) | fetched: 2026-11-27 -->
             소개 문단.
@@ -61,29 +64,27 @@ class KnowledgeServiceTest {
             주말은 다음 영업일.
             """);
 
-        assertThat(chunks).extracting(Document::getText).containsExactly(
-            "[운영정책 > 다답몰 운영정책]\n소개 문단.",
-            "[운영정책 > 배송 — 출고 시점]\n오후 2시 이전 주문은 당일 출고합니다.\n### 예외\n주말은 다음 영업일.");
-        assertThat(chunks).extracting(d -> d.getMetadata().get("section"))
-            .containsExactly("다답몰 운영정책", "배송 — 출고 시점");
-        assertThat(chunks.get(1).getMetadata())
-            .containsAllEntriesOf(Map.of("docId", 7, "title", "운영정책", "url", "", "checkedOn", "2026-11-27"));
+        assertThat(parents(docs)).containsExactly("소개 문단.", "오후 2시 이전 주문은 당일 출고합니다.\n### 예외\n주말은 다음 영업일.");
+        assertThat(docs).extracting(d -> d.getMetadata().get("section")).containsExactly("다답몰 운영정책", "배송 — 출고 시점");
+        assertThat(docs.get(1).getMetadata())
+            .containsAllEntriesOf(Map.of("docId", 7, "chunk", "7#1", "title", "운영정책", "url", "", "checkedOn", "2026-11-27"));
     }
 
     @Test
-    @DisplayName("예시 문의는 metadata(임베딩용)에만 넣고 본문(초안 근거)에는 넣지 않는다")
-    void questionsInMetadata() {
-        when(ai.questions("[운영정책 > 환불]\n환급은 3영업일 이내.")).thenReturn("환불 언제 돼요?");
-        Document d = registered("## 환불\n환급은 3영업일 이내.").get(0);
-        assertThat(d.getMetadata()).containsEntry("questions", "환불 언제 돼요?");
-        assertThat(d.getText()).doesNotContain("환불 언제");
+    @DisplayName("자식 = 항·호 줄(이어지는 줄은 앞 항목에 붙임) + 예시 문의 한 줄씩, 자식 글에는 제목을 넣지 않는다")
+    void children() {
+        when(ai.questions("[운영정책 > 제17조]\n① 청약철회 기간\n1. 받은 날부터\n7일\n2. 공급일부터 7일")).thenReturn("반품 돼요?\n\n언제까지요?");
+        List<Document> docs = registered("## 제17조\n① 청약철회 기간\n1. 받은 날부터\n7일\n2. 공급일부터 7일");
+        assertThat(docs).extracting(Document::getText)
+            .containsExactly("① 청약철회 기간", "1. 받은 날부터 7일", "2. 공급일부터 7일", "반품 돼요?", "언제까지요?");
+        assertThat(parents(docs)).containsExactly("① 청약철회 기간\n1. 받은 날부터\n7일\n2. 공급일부터 7일");
     }
 
     @Test
-    @DisplayName("예시 문의 생성이 실패해도 조각은 질문 없이 등록한다")
+    @DisplayName("예시 문의 생성이 실패해도 본문 자식만으로 등록한다")
     void questionsFail() {
         when(ai.questions(anyString())).thenThrow(new IllegalStateException("x"));
-        assertThat(registered("## 환불\n본문").get(0).getMetadata()).containsEntry("questions", "");
+        assertThat(registered("## 환불\n본문")).extracting(Document::getText).containsExactly("본문");
     }
 
     @Test
@@ -96,12 +97,9 @@ class KnowledgeServiceTest {
     @DisplayName("800자를 넘는 섹션은 문단 경계에서 나누고, 한 문단은 쪼개지 않는다")
     void splitsLongSection() {
         String p = "가".repeat(300);
-        List<Document> chunks = registered("## 긴 섹션\n" + String.join("\n\n", p, p, p, p) + "\n\n## 한 문단\n" + "나".repeat(1000));
-
-        assertThat(chunks).extracting(Document::getText)
-            .containsExactly("[운영정책 > 긴 섹션]\n" + p + "\n\n" + p, "[운영정책 > 긴 섹션]\n" + p + "\n\n" + p, "[운영정책 > 한 문단]\n" + "나".repeat(1000));
-        assertThat(chunks).extracting(d -> d.getMetadata().get("section"))
-            .containsExactly("긴 섹션", "긴 섹션", "한 문단");
+        List<Document> docs = registered("## 긴 섹션\n" + String.join("\n\n", p, p, p, p) + "\n\n## 한 문단\n" + "나".repeat(1000));
+        assertThat(parents(docs)).hasSize(2).contains("나".repeat(1000));
+        assertThat(docs).extracting(d -> d.getMetadata().get("chunk")).containsExactly("7#0", "7#1", "7#2");
     }
 
     @Test

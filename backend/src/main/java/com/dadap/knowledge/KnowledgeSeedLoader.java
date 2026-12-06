@@ -28,7 +28,7 @@ public class KnowledgeSeedLoader implements ApplicationRunner {
 
     private static final String FICTION = "(가상)";
     /** 조각 만드는 방식이 바뀌면 올린다 — 파일이 그대로여도 다시 등록된다. v2: 예시 문의 (이슈 #2) */
-    static final String INDEX_VERSION = "v2-questions\n";
+    static final String INDEX_VERSION = "v3-hierarchy\n";
 
     private final KnowledgeDocRepository repo;
     private final KnowledgeService service;
