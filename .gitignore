@@ -11,3 +11,7 @@ demo/README.md
 # 근거 문서(knowledge/01~05)와 Eval 정답표는 원격에 둔다. 실제 스토어 화면에서 모은 정책과 샘플 문의는 로컬에만
 knowledge/stores/
 knowledge/sample-inquiries.md
+# 부하 재현용 시드 SQL과 Grafana 캡처(포트폴리오 자료)는 로컬에만
+loadtest/*.sql
+loadtest/screenshots/
+loadtest/results/

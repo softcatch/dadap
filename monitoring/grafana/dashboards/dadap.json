@@ -516,6 +516,169 @@
      "legendFormat": "서버 시작 후 평균"
     }
    ]
+  },
+  {
+   "id": 12,
+   "type": "timeseries",
+   "title": "포화도 · 힙 메모리",
+   "description": "",
+   "gridPos": {
+    "x": 0,
+    "y": 21,
+    "w": 8,
+    "h": 7
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes",
+     "min": 0,
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "showPoints": "never"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (instance) (jvm_memory_used_bytes{area=\"heap\"})",
+     "legendFormat": "사용 {{instance}}"
+    },
+    {
+     "refId": "B",
+     "expr": "sum by (instance) (jvm_memory_max_bytes{area=\"heap\"})",
+     "legendFormat": "최대 {{instance}}"
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "type": "timeseries",
+   "title": "k6 · 동시 사용자",
+   "description": "k6 remote write로 받은 값 (loadtest/README.md). k6를 돌릴 때만 나온다.",
+   "gridPos": {
+    "x": 8,
+    "y": 21,
+    "w": 8,
+    "h": 7
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "min": 0,
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "showPoints": "never"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(k6_vus)",
+     "legendFormat": "동시 사용자"
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "type": "timeseries",
+   "title": "k6 · 응답 p95 · 실패율",
+   "description": "k6가 잰 값 — 타임아웃처럼 서버 지표에 안 잡히는 실패도 들어간다. 기준: p95 < 1s, 실패율 < 1%",
+   "gridPos": {
+    "x": 16,
+    "y": 21,
+    "w": 8,
+    "h": 7
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "min": 0,
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "showPoints": "never"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "실패율"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percentunit"
+       },
+       {
+        "id": "custom.axisPlacement",
+        "value": "right"
+       },
+       {
+        "id": "max",
+        "value": 1
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "max(k6_http_req_duration_p95)",
+     "legendFormat": "p95"
+    },
+    {
+     "refId": "B",
+     "expr": "avg(k6_http_req_failed_rate)",
+     "legendFormat": "실패율"
+    }
+   ]
   }
  ]
 }

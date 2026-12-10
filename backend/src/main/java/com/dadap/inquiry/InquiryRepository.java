@@ -28,6 +28,9 @@ public interface InquiryRepository extends JpaRepository<Inquiry, Long> {
               and (:q is null or lower(content) like '%' || lower(:q) || '%' or order_no like '%' || :q || '%')""")
     Page<Inquiry> search(String status, String q, Pageable pageable);
 
+    // 같은 상품의 최근 답변 3건 — 초안 근거. 인덱스 ix_inquiry_product_answered로 3행만 읽는다 (이슈 #1)
+    List<Inquiry> findTop3ByProductIdAndStatusOrderByAnsweredAtDesc(Long productId, InquiryStatus status);
+
     long countByCreatedAtGreaterThanEqual(Instant from);
 
     long countByStatusIn(Collection<InquiryStatus> statuses);

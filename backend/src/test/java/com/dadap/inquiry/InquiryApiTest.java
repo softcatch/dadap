@@ -140,6 +140,32 @@ class InquiryApiTest extends InquiryTestBase {
     }
 
     @Test
+    @DisplayName("같은 상품에 보낸 답변 중 최근 3건을 근거로 쓴다 (다른 상품·미답변 제외)")
+    void pastAnswersOfSameProduct() throws Exception {
+        Instant now = Instant.now();
+        for (int day = 1; day <= 4; day++) answered(product("FAN 1"), "FAN 1 답변 " + day + "일 전", now.minusSeconds(day * 86400L));
+        answered(products.findAll().stream().filter(p -> !p.model.equals("FAN 1")).findFirst().orElseThrow(), "다른 상품 답변", now);
+        Inquiry open = save("customer9", "미답변", InquiryStatus.NEEDS_REVIEW, now);
+        open.product = product("FAN 1");
+        open.answer = "검토 중 메모";
+        open.answeredAt = now;
+        repo.save(open);
+
+        postInquiry(body("반품 되나요?")).andExpect(status().isCreated());
+        verify(ai).draft(any(), any(), any(), evidence.capture());
+        assertThat(evidence.getValue()).filteredOn(e -> e.title().equals("같은 상품 과거 답변")).extracting(Evidence::text)
+                .containsExactly("FAN 1 답변 1일 전", "FAN 1 답변 2일 전", "FAN 1 답변 3일 전");
+    }
+
+    private void answered(Product p, String answer, Instant at) {
+        Inquiry i = save("customer9", "옛 문의", InquiryStatus.ANSWERED, at);
+        i.product = p;
+        i.answer = answer;
+        i.answeredAt = at;
+        repo.save(i);
+    }
+
+    @Test
     @DisplayName("F3: 벡터 검색이 실패하면 정책만으로 초안을 만든다")
     void lawSearchFails() throws Exception {
         doThrow(new IllegalStateException("임베딩 실패")).when(laws).find(any());

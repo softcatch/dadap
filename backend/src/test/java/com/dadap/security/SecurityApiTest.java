@@ -6,11 +6,27 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.dadap.support.IntegrationTest;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 class SecurityApiTest extends IntegrationTest {
+    @Autowired JdbcTemplate jdbc;
+
+    @Test
+    @DisplayName("로그인 세션은 DB(SPRING_SESSION)에 저장돼 어느 서버로 가도 같은 쿠키로 통한다")
+    void sessionStoredInDb() throws Exception {
+        Cookie session = mvc.perform(formLogin("/api/login").user("customer1").password("pass1234"))
+                .andExpect(status().isOk()).andReturn().getResponse().getCookie("SESSION");
+        assertThat(session).isNotNull();
+        assertThat(jdbc.queryForObject("select count(*) from spring_session where principal_name = 'customer1'", Integer.class)).isPositive();
+        mvc.perform(get("/api/me").cookie(session)).andExpect(status().isOk()).andExpect(jsonPath("$.username").value("customer1"));
+    }
 
     @Test
     @DisplayName("로그인 성공 → 200 {username, role}")

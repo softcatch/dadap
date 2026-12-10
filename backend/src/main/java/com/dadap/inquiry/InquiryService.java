@@ -3,6 +3,7 @@ package com.dadap.inquiry;
 import com.dadap.ai.AiResult;
 import com.dadap.ai.AiService;
 import com.dadap.ai.Citation;
+import com.dadap.ai.Evidence;
 import com.dadap.ai.EvidenceFinder;
 import com.dadap.ai.Masked;
 import com.dadap.ai.Masker;
@@ -20,6 +21,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.slf4j.Logger;
@@ -144,7 +146,8 @@ class InquiryService {
         String result = "failure";
         try {
             String label = i.product == null ? "상품 미지정" : i.product.store.name + " " + i.product.model;
-            var found = evidence.find(i.product, i.content);
+            var found = new ArrayList<>(evidence.find(i.product, i.content));
+            found.addAll(pastAnswers(i.product));
             start = System.nanoTime();
             AiResult r = ai.draft(i.content, label, i.order == null ? null : i.order.facts(), found);
             i.draft = r.draft();
@@ -165,6 +168,14 @@ class InquiryService {
             // KPI 초안 성공률·LLM 소요 시간
             meters.timer("dadap.draft", "result", result).record(Duration.ofNanos(System.nanoTime() - start));
         }
+    }
+
+    /** 같은 상품에 실제로 보낸 답변 중 최근 3건을 초안 근거로 쓴다. 정렬·자르기는 DB가 인덱스로 한다. */
+    private List<Evidence> pastAnswers(Product p) {
+        if (p == null) return List.of();
+        return repo.findTop3ByProductIdAndStatusOrderByAnsweredAtDesc(p.id, InquiryStatus.ANSWERED).stream()
+                .map(a -> new Evidence(null, "같은 상품 과거 답변", LocalDate.ofInstant(a.answeredAt, SEOUL).toString(), a.answer, null, null, null))
+                .toList();
     }
 
     private InquiryDetail detail(Inquiry i) {

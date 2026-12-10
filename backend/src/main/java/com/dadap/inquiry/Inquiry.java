@@ -9,7 +9,8 @@ import java.time.Instant;
 @Entity
 @Table(name = "inquiry", indexes = {
         @Index(name = "ix_inquiry_status_created", columnList = "status, createdAt"),
-        @Index(name = "ix_inquiry_customer_created", columnList = "customer, createdAt")})
+        @Index(name = "ix_inquiry_customer_created", columnList = "customer, createdAt"),
+        @Index(name = "ix_inquiry_product_answered", columnList = "product_id, status, answeredAt")})   // 같은 상품 최근 답변 (이슈 #1)
 public class Inquiry {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     public Long id;
