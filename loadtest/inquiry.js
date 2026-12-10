@@ -1,5 +1,5 @@
 // 문의 접수 부하: 동시 사용자를 단계적으로 늘려 서버가 어디서 무너지는지 본다 (이슈 #1)
-// 실행: k6 run loadtest/inquiry.js   (기본 http://localhost:3000, BASE=... 로 바꿈)
+// 실행: k6 run -o experimental-prometheus-rw loadtest/inquiry.js   (Grafana에서 보려면 loadtest/README.md의 환경변수와 함께, 기본 http://localhost:3000, BASE=... 로 바꿈)
 // 백엔드는 SPRING_PROFILES_ACTIVE=fake-ai 로 띄운다 — LLM 비용 없이 우리 서버·DB만 잰다
 import http from 'k6/http';
 import { check } from 'k6';

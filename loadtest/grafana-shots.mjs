@@ -6,7 +6,7 @@ const { chromium } = createRequire(new URL('../e2e/package.json', import.meta.ur
 const [name, from, to] = process.argv.slice(2);
 const GRAFANA = 'http://127.0.0.1:3011';
 const range = `from=${from}000&to=${to}000&timezone=browser`;
-const PANELS = { 1: 'p95', 2: 'rps', 3: 'errors', 4: 'cpu', 5: 'threads', 6: 'db-conn', 7: 'up', 12: 'heap' };
+const PANELS = { 1: 'p95', 2: 'rps', 3: 'errors', 4: 'cpu', 5: 'threads', 6: 'db-conn', 7: 'up', 12: 'heap', 13: 'k6-vus', 14: 'k6-p95' };
 const dir = new URL('./screenshots/', import.meta.url).pathname;
 
 const browser = await chromium.launch();

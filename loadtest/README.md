@@ -10,9 +10,21 @@
 
 ```bash
 SPRING_PROFILES_ACTIVE=fake-ai docker compose up -d --build backend   # LLM 비용 없이 서버·DB만 잰다
-k6 run loadtest/inquiry.js
+# k6 결과를 Prometheus로 보낸다(remote write) → Grafana 다답 대시보드 "k6 ·" 패널에 서버 지표와 같은 시간축으로 나온다
+K6_PROMETHEUS_RW_SERVER_URL=http://127.0.0.1:9096/api/v1/write \
+K6_PROMETHEUS_RW_TREND_STATS=p(95) \
+k6 run -o experimental-prometheus-rw loadtest/inquiry.js
 node loadtest/grafana-shots.mjs <이름> <시작 epoch초> <끝 epoch초>
 ```
+
+Grafana(http://127.0.0.1:3011)의 k6 패널은 두 개다.
+
+| 패널 | 지표 | 읽는 법 |
+| --- | --- | --- |
+| k6 · 동시 사용자 | `k6_vus` | 서버 패널의 p95·힙이 무너지는 시점이 동시 사용자 몇 명인지 맞춰 본다 |
+| k6 · 응답 p95 · 실패율 | `k6_http_req_duration_p95`, `k6_http_req_failed_rate` | 시작부터 지금까지 누적값이라 끝값이 k6 요약과 같다. 타임아웃처럼 서버가 못 센 실패도 들어간다 |
+
+1~2단계 측정(12/2)은 remote write 없이 돌려서 k6 패널이 비어 있다. 그때의 k6 수치는 `results/*.txt`에 있다.
 
 ## 1단계 — 서버 1대 (2026-12-02)
 
@@ -96,3 +108,21 @@ DB 커넥션 대기는 1·2단계 내내 0이었다 — 커넥션 풀은 원인�
 - k6가 로그인 세션 하나를 모든 가상 사용자와 나눠 써서, 요청마다 같은 `SPRING_SESSION` 행을 갱신하며 행 잠금을 기다린다(`enq: TX - row lock contention`). 실제 사용자는 세션이 각자라 생기지 않는 부하다.
 - 답변 시각이 `TIMESTAMP WITH TIME ZONE`이라 Oracle이 인덱스를 `SYS_EXTRACT_UTC(answered_at)`로 만들어, 인덱스 순서로 3건에서 멈추지 못하고 그 상품의 5,477행을 인덱스로 찾은 뒤 정렬한다. 0.02s라 그대로 둔다.
 - 2대만 남은 40명 구간에서는 서버별 p95가 잠깐 1.2~1.4s까지 올랐다(k6 전체 p95는 114ms).
+
+## 재측정 — k6 지표를 Grafana로 (2026-12-11)
+
+같은 k6를 remote write로 돌려, 동시 사용자 수와 서버 지표를 한 시간축에서 봤다. 전제: 개선 후 서버 1대, 문의 1,310,966건(시드 이후 누적 포함).
+
+k6 합계: 70,315건, p95 119ms, 실패 0%, 260 req/s — 기준 통과(12/2 개선 후 1대: 53,836건, p95 92ms).
+
+| 동시 사용자 | 서버 p95 (1분 창) | DB 커넥션 대기 |
+| --- | --- | --- |
+| 9명 | 26ms | 0 |
+| 14명 | 38ms | 3 |
+| 19명 | 128ms | 9 |
+| 24명 | **635ms** | 14 |
+| 39명 | 747ms | 27 |
+
+발견한 것:
+- **k6 전체 p95(119ms)가 가리는 구간이 있다.** 서버 p95는 동시 사용자 약 20명을 넘자 128ms → 635ms로 뛰었다. 앞쪽의 빠른 요청이 많아 전체 p95가 낮게 나온다. 기준(1s) 안이지만, 다음 한계는 동시 20명 근처다.
+- **이번 병목은 DB 커넥션이다.** 동시 12명부터 커넥션 대기가 생겨 39명에서 27건까지 늘었다(풀 10개). 개선 전에는 힙이 먼저 찼고 대기는 0이었다 — 요청 하나의 비용을 줄이자 병목이 커넥션 풀로 옮겨 갔다. 기준 안이라 풀은 그대로 둔다.
